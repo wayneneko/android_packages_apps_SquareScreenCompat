@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The Android Open Source Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="screen_compat_settings_title">方屏应用兼容</string>
+    <string name="screen_compat_settings_summary">单应用比例缩放、折叠大屏 sw600 布局与小程序兼容</string>
+    <string name="screen_compat_wechat_category_title">微信小程序专属</string>
+    <string name="screen_compat_wechat_mp_title">微信小程序比例</string>
+    <string name="screen_compat_wechat_mp_summary_format">%1$s · 不影响微信聊天与朋友圈满屏显示</string>
+    <string name="screen_compat_apps_category_title">单应用兼容设置</string>
+    <string name="screen_compat_search_hint">搜索应用名称或包名</string>
+
+    <string name="screen_compat_mode_default_title">系统默认（%1$s 满屏 · sw%2$ddp）</string>
+    <string name="screen_compat_mode_default_desc">原生 %1$d×%2$d @ %3$ddpi 满屏单栏显示，适合绝大多数常规应用</string>
+    <string name="screen_compat_mode_fold_600_title">折叠大屏（%1$s 满屏 · sw%2$ddp）</string>
+    <string name="screen_compat_mode_fold_600_desc">满屏无黑边（%1$ddpi），激活左侧导航栏与短视频全高居中播放（如 Instagram）</string>
+    <string name="screen_compat_mode_tall_2_3_title">宽幅竖屏（2:3 窄边 · %1$d×%2$ddp）</string>
+    <string name="screen_compat_mode_tall_2_3_desc">左右窄黑边并扩充纵向高度（%1$drpx），兼顾视野与防裁切（小程序推荐）</string>
+    <string name="screen_compat_mode_tall_16_9_title">标准手机（9:16 长屏 · %1$d×%2$ddp）</string>
+    <string name="screen_compat_mode_tall_16_9_desc">完整模拟修长竖屏手机（%1$drpx），解决固定高度登录页、弹窗遮挡与竖屏游戏</string>
+
+    <string name="screen_compat_short_default">默认 %1$s</string>
+    <string name="screen_compat_short_fold_600">折叠 sw%1$d</string>
+    <string name="screen_compat_short_tall_2_3">宽幅 2:3</string>
+    <string name="screen_compat_short_tall_16_9">长屏 9:16</string>
+
+    <string name="screen_compat_tile_label">方屏兼容</string>
+    <string name="screen_compat_tile_unavailable">请先打开目标应用</string>
+    <string name="screen_compat_wechat_mp_dialog_title">微信小程序</string>
+    <string name="screen_compat_footer_summary">所有设置仅对单个应用生效，不改变系统全局最小宽度（短信与系统界面保持舒适单栏）。在 2:3 或 9:16 模式下，双击左右黑边可将窗口靠左、居中或靠右贴边以便单手操作。</string>
+</resources>

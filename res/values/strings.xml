@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The Android Open Source Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="screen_compat_settings_title" translatable="true">Square screen compatibility</string>
+    <string name="screen_compat_settings_summary" translatable="true">Per-app aspect ratio, foldable sw600 layout, and Mini Program scaling</string>
+    <string name="screen_compat_wechat_category_title" translatable="true">WeChat Mini Programs</string>
+    <string name="screen_compat_wechat_mp_title" translatable="true">Mini Program aspect ratio</string>
+    <string name="screen_compat_wechat_mp_summary_format" translatable="true">%1$s · Main WeChat chat stays fullscreen</string>
+    <string name="screen_compat_apps_category_title" translatable="true">Per-app overrides</string>
+    <string name="screen_compat_search_hint" translatable="true">Search apps</string>
+
+    <string name="screen_compat_mode_default_title" translatable="true">System default (%1$s · sw%2$ddp)</string>
+    <string name="screen_compat_mode_default_desc" translatable="true">Native %1$d×%2$d fullscreen at %3$d dpi for standard single-pane phone layouts</string>
+    <string name="screen_compat_mode_fold_600_title" translatable="true">Foldable square (%1$s · sw%2$ddp)</string>
+    <string name="screen_compat_mode_fold_600_desc" translatable="true">Fullscreen without black bars (%1$d dpi); unlocks left navigation rail and uncropped Reels (e.g. Instagram)</string>
+    <string name="screen_compat_mode_tall_2_3_title" translatable="true">Wide portrait (2:3 · %1$d×%2$ddp)</string>
+    <string name="screen_compat_mode_tall_2_3_desc" translatable="true">Narrow side bars with extra vertical height (%1$drpx); recommended for Mini Programs</string>
+    <string name="screen_compat_mode_tall_16_9_title" translatable="true">Standard tall phone (9:16 · %1$d×%2$ddp)</string>
+    <string name="screen_compat_mode_tall_16_9_desc" translatable="true">Full tall-phone viewport (%1$drpx) for fixed-height login pages, dialogs, and portrait games</string>
+
+    <string name="screen_compat_short_default" translatable="true">Default %1$s</string>
+    <string name="screen_compat_short_fold_600" translatable="true">Foldable sw%1$d</string>
+    <string name="screen_compat_short_tall_2_3" translatable="true">Wide 2:3</string>
+    <string name="screen_compat_short_tall_16_9" translatable="true">Tall 9:16</string>
+
+    <string name="screen_compat_tile_label" translatable="true">Screen compat</string>
+    <string name="screen_compat_tile_unavailable" translatable="true">Open an app first</string>
+    <string name="screen_compat_wechat_mp_dialog_title" translatable="true">WeChat Mini Programs</string>
+    <string name="screen_compat_footer_summary" translatable="true">Overrides apply per app without changing global display density, keeping SMS and system UI in clean single-pane layouts. Double-tap the left or right black bar in 2:3 or 9:16 mode to align the window for one-handed reach.</string>
+</resources>

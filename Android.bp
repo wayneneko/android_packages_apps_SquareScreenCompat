@@ -1,0 +1,36 @@
+//
+// Copyright (C) 2026 The Android Open Source Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+prebuilt_etc {
+    name: "privapp_whitelist_com.android.squarescreencompat",
+    system_ext_specific: true,
+    sub_dir: "permissions",
+    src: "privapp-permissions-com.android.squarescreencompat.xml",
+    filename_from_src: true,
+}
+
+android_app {
+    name: "SquareScreenCompat",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    certificate: "platform",
+    platform_apis: true,
+    system_ext_specific: true,
+    privileged: true,
+    required: [
+        "privapp_whitelist_com.android.squarescreencompat",
+        "SquareScreenCompatOverlay",
+    ],
+    static_libs: [
+        "SettingsLib",
+    ],
+    optimize: {
+        enabled: false,
+    },
+}

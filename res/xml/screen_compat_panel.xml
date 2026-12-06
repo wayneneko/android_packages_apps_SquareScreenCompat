@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The Android Open Source Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:key="screen_compat_settings"
+    android:title="@string/screen_compat_settings_title">
+
+    <PreferenceCategory
+        android:key="screen_compat_wechat_category"
+        android:title="@string/screen_compat_wechat_category_title">
+
+        <Preference
+            android:key="screen_compat_wechat_mp"
+            android:title="@string/screen_compat_wechat_mp_title"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="screen_compat_apps_category"
+        android:title="@string/screen_compat_apps_category_title" />
+
+    <com.android.settingslib.widget.FooterPreference
+        android:key="screen_compat_footer"
+        android:title="@string/screen_compat_footer_summary"
+        android:selectable="false"
+        android:persistent="false" />
+</PreferenceScreen>
