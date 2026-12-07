@@ -16,10 +16,15 @@
    ```xml
    <project name="wayneneko/android_packages_apps_SquareScreenCompat" path="packages/apps/SquareScreenCompat" remote="personal" revision="p26-lab" />
    ```
-2. 对 `frameworks/base` 合入精简框架补丁（仅含 `SquareScreenCompatPolicy` 与 4 处轻量挂载钩子，不含应用重复源码）：
-   ```bash
-   git -C frameworks/base am packages/apps/SquareScreenCompat/patches/0001-wm-SquareScreenCompat-framework-only.patch
-   ```
+2. 按系统版本对 `frameworks/base` 合入精简框架补丁（仅含 `SquareScreenCompatPolicy` 与轻量挂载点，不含应用重复源码）：
+   - **Android 15 / 16 / 17**：
+     ```bash
+     git -C frameworks/base am -3 packages/apps/SquareScreenCompat/patches/0001-wm-SquareScreenCompat-framework-only.patch
+     ```
+   - **Android 14 AOSP**：
+     ```bash
+     git -C frameworks/base am -3 packages/apps/SquareScreenCompat/patches/0001-wm-SquareScreenCompat-framework-only-android14.patch
+     ```
 3. 在目标方屏/类方屏机型的 `device.mk` 中继承一行配置：
    ```makefile
    $(call inherit-product, packages/apps/SquareScreenCompat/square_compat.mk)
@@ -27,28 +32,18 @@
 
 ---
 
-## 接入方式二：单文件独立补丁模式（同步给其他第三方 Android OS）
+## 接入方式二：单文件独立补丁模式（外发给其他 Android OS）
 
-若不希望额外添加外部仓库，直接将 `patches/0001-SquareScreenCompat-all-in-one.patch` 拷贝给目标系统：
+外发给外部团队或项目时无需添加本仓库，按目标系统版本**仅发送对应的 1 个 `.patch` 文件**：
+- **Android 14 AOSP**：`patches/0001-SquareScreenCompat-all-in-one-android14.patch`
+- **Android 15 / 16 / 17**：`patches/0001-SquareScreenCompat-all-in-one.patch`
 
-1. 在目标系统的 `frameworks/base` 中一键打入（已包含 WindowManager 策略、微信小程序隔离、`packages/SquareScreenCompat` 特权应用及 `SquareScreenCompatOverlay`）：
+目标项目接入只需两步：
+1. 合入补丁：
    ```bash
-   git -C frameworks/base am 0001-SquareScreenCompat-all-in-one.patch
+   git -C frameworks/base am -3 0001-SquareScreenCompat-all-in-one-android14.patch
    ```
-2. 在目标设备 `device.mk` 中添加：
+2. 在设备 `device.mk` 中添加：
    ```makefile
    PRODUCT_PACKAGES += SquareScreenCompat
    ```
-
----
-
-## Android 14 AOSP (`android-14.0.0_r*`) 接入说明
-
-- `SquareScreenCompat` 应用与 `SquareScreenCompatOverlay` 在 **Android 14 AOSP** 上**零修改直接编译**。
-- 框架侧可直接拷贝 `patches/android14/SquareScreenCompatPolicy.java` 覆盖 `services/core/java/com/android/server/wm/SquareScreenCompatPolicy.java`，并在 `ActivityRecord.java` 中添加包级方法：
-  ```java
-  void setLetterboxBoundsForAspectRatio(@NonNull Rect bounds) {
-      mLetterboxBoundsForAspectRatio = bounds;
-  }
-  ```
-  以及在 `ActivityRecord.applyAspectRatio()` 的 `default:` 分支中补入近方屏条件 `containingBounds.width() <= containingBounds.height()` 即可。
