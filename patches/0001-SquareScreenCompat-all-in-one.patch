@@ -1,6 +1,6 @@
-From 71b89cc67fa152f68237b538dab1cefe97f12996 Mon Sep 17 00:00:00 2001
+From b50e8c739af8569e59ef33b39b05e9266f9b1a98 Mon Sep 17 00:00:00 2001
 From: wayneneko <scwaynesk@gmail.com>
-Date: Mon, 7 Dec 2026 01:47:04 +0800
+Date: Tue, 8 Dec 2026 13:18:46 +0800
 Subject: [PATCH] SquareScreenCompat: Add universal per-app & WeChat Mini
  Program screen compatibility
 
@@ -10,60 +10,57 @@ and near-square displays (1:1, 6:5, 5:4, 4:3, etc.):
 1. WindowManager Policy (SquareScreenCompatPolicy):
    - Dynamically computes per-app densityDpi and letterbox/pillarbox bounds
      from target dp resources (config_squareScreenCompat*) across any panel
-     resolution (e.g. 720x720, 1440x1440, 1080x1440), automatically skipping
-     standard tall phones (aspect ratio > 1.45).
-   - Built-in embedded container isolation for WeChat Mini Programs
-     (com.tencent.mm.plugin.appbrand.* tasks and :appbrand* child processes),
-     defaulting Mini Programs to 2:3 (480x720dp / 1125rpx) while keeping main
-     WeChat chat fullscreen.
-   - Fixes portrait near-square aspect-ratio clipping when vertical system-bar
-     insets make appBounds width exceed height.
+     resolution, automatically skipping standard tall phones (ratio > 1.45).
+   - Strictly independent embedded container isolation for WeChat Mini Programs
+     (com.tencent.mm.plugin.appbrand.* tasks and :appbrand* child processes).
+   - Per-user rule snapshots, SizeCompatMode reset on mode switches, AMS-managed
+     background process cleanup sparing foreground services, and @hide protected
+     Settings.Secure keys.
 
 2. Standalone System App & Overlay (packages/SquareScreenCompat):
-   - Pure AOSP privileged app (com.android.squarescreencompat) using only
-     SettingsLib & AndroidX PreferenceFragmentCompat (Android 14-17 compatible).
-   - Injects "Square screen compatibility" into Settings -> Display with
-     dedicated WeChat Mini Program ratio control, searchable per-app overrides,
-     and a 2-tap Quick Settings TileService.
+   - Unshared-UID privileged app (com.android.squarescreencompat) with overlay
+     tapjacking protection, keyguard unlock enforcement on the Quick Settings
+     tile, and explicit restart confirmation dialogs.
    - Bundles SquareScreenCompatOverlay enabling pure-black pillarbox bars and
      double-tap horizontal reachability alignment.
 
-Integration: add `PRODUCT_PACKAGES += SquareScreenCompat` (or inherit
-`frameworks/base/packages/SquareScreenCompat/square_compat.mk`) in device.mk.
-
-Change-Id: Ia3fa7584eaa408991a6ebe8a6e6692216f201b4f
+Integration: add `PRODUCT_PACKAGES += SquareScreenCompat` in device.mk.
+Change-Id: Ic14c02a2ea8c5418aa42b8265ddddaec94817ddf
 ---
- core/res/res/values/config.xml                |  26 +
- core/res/res/values/symbols.xml               |   7 +
- packages/SquareScreenCompat/Android.bp        |  36 +
- .../SquareScreenCompat/AndroidManifest.xml    |  67 ++
- .../SquareScreenCompat/overlay/Android.bp     |  13 +
- .../overlay/AndroidManifest.xml               |  12 +
- .../overlay/res/values/config.xml             |  11 +
- ...issions-com.android.squarescreencompat.xml |  11 +
- .../res/drawable/ic_screen_compat.xml         |  22 +
- .../res/drawable/ic_screen_compat_tile.xml    |  21 +
- .../res/values-zh-rCN/strings.xml             |  33 +
- .../SquareScreenCompat/res/values/strings.xml |  33 +
- .../res/xml/screen_compat_panel.xml           |  30 +
- packages/SquareScreenCompat/square_compat.mk  |  11 +
- .../ScreenCompatConfig.java                   | 522 ++++++++++
- .../ScreenCompatDisplayProfile.java           | 319 ++++++
- .../ScreenCompatSettingsActivity.java         |  24 +
- .../ScreenCompatSettingsFragment.java         | 392 ++++++++
- .../ScreenCompatTileService.java              | 108 ++
- .../com/android/server/wm/ActivityRecord.java |  10 +
- .../server/wm/ActivityTaskManagerService.java |  11 +
- .../server/wm/AppCompatAspectRatioPolicy.java |  11 +-
- .../server/wm/SquareScreenCompatPolicy.java   | 919 ++++++++++++++++++
- .../server/wm/WindowProcessController.java    |   4 +
- 24 files changed, 2650 insertions(+), 3 deletions(-)
+ core/java/android/provider/Settings.java      |   30 +
+ core/res/res/values/config.xml                |   26 +
+ core/res/res/values/symbols.xml               |    7 +
+ packages/SquareScreenCompat/Android.bp        |   41 +
+ .../SquareScreenCompat/AndroidManifest.xml    |   67 +
+ .../SquareScreenCompat/overlay/Android.bp     |   13 +
+ .../overlay/AndroidManifest.xml               |   12 +
+ .../overlay/res/values/config.xml             |   11 +
+ ...issions-com.android.squarescreencompat.xml |   11 +
+ packages/SquareScreenCompat/proguard.flags    |   15 +
+ .../res/drawable/ic_screen_compat.xml         |   22 +
+ .../res/drawable/ic_screen_compat_tile.xml    |   21 +
+ .../res/values-zh-rCN/strings.xml             |   39 +
+ .../SquareScreenCompat/res/values/strings.xml |   39 +
+ .../res/xml/screen_compat_panel.xml           |   30 +
+ packages/SquareScreenCompat/square_compat.mk  |   11 +
+ .../ScreenCompatConfig.java                   |  628 +++++++++
+ .../ScreenCompatDisplayProfile.java           |  319 +++++
+ .../ScreenCompatSettingsActivity.java         |   30 +
+ .../ScreenCompatSettingsFragment.java         |  500 +++++++
+ .../ScreenCompatTileService.java              |  199 +++
+ .../com/android/server/wm/ActivityRecord.java |    9 +
+ .../server/wm/ActivityTaskManagerService.java |   14 +
+ .../wm/AppCompatSizeCompatModePolicy.java     |    5 +
+ .../server/wm/SquareScreenCompatPolicy.java   | 1234 +++++++++++++++++
+ .../server/wm/WindowProcessController.java    |    6 +
+ 26 files changed, 3339 insertions(+)
  create mode 100644 packages/SquareScreenCompat/Android.bp
  create mode 100644 packages/SquareScreenCompat/AndroidManifest.xml
  create mode 100644 packages/SquareScreenCompat/overlay/Android.bp
  create mode 100644 packages/SquareScreenCompat/overlay/AndroidManifest.xml
  create mode 100644 packages/SquareScreenCompat/overlay/res/values/config.xml
  create mode 100644 packages/SquareScreenCompat/privapp-permissions-com.android.squarescreencompat.xml
+ create mode 100644 packages/SquareScreenCompat/proguard.flags
  create mode 100644 packages/SquareScreenCompat/res/drawable/ic_screen_compat.xml
  create mode 100644 packages/SquareScreenCompat/res/drawable/ic_screen_compat_tile.xml
  create mode 100644 packages/SquareScreenCompat/res/values-zh-rCN/strings.xml
@@ -77,6 +74,47 @@ Change-Id: Ia3fa7584eaa408991a6ebe8a6e6692216f201b4f
  create mode 100644 packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatTileService.java
  create mode 100644 services/core/java/com/android/server/wm/SquareScreenCompatPolicy.java
 
+diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
+index 090c41d92..f428b5f5b 100644
+--- a/core/java/android/provider/Settings.java
++++ b/core/java/android/provider/Settings.java
+@@ -14317,6 +14317,36 @@ public final class Settings {
+          */
+         public static final String IS_WALLET_SERVICE_AVAILABLE = "is_wallet_service_available";
+ 
++        /**
++         * Semicolon-delimited per-package and per-component square screen compatibility rules.
++         * Restricted to system_server and platform-signed system apps (not {@code @Readable}).
++         * @hide
++         */
++        public static final String SQUARE_SCREEN_COMPAT_PACKAGES =
++                "square_screen_compat_packages";
++
++        /**
++         * Default square screen compatibility mode for embedded WeChat Mini Program containers.
++         * Restricted to system_server and platform-signed system apps (not {@code @Readable}).
++         * @hide
++         */
++        public static final String SQUARE_SCREEN_COMPAT_WECHAT_MP =
++                "square_screen_compat_wechat_mp";
++
++        /**
++         * Legacy per-package square screen compatibility setting key (read-fallback only).
++         * @hide
++         */
++        public static final String LEGACY_P26_SCREEN_COMPAT_PACKAGES =
++                "p26_screen_compat_packages";
++
++        /**
++         * Legacy WeChat Mini Program square screen compatibility setting key (read-fallback only).
++         * @hide
++         */
++        public static final String LEGACY_P26_SCREEN_COMPAT_WECHAT_MP =
++                "p26_screen_compat_wechat_mp";
++
+         /**
+          * Whether to show led light animation on incoming call from favorite contact.
+          *
 diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
 index a19202ff1..5cad341c1 100644
 --- a/core/res/res/values/config.xml
@@ -134,10 +172,10 @@ index f20a2b6a0..eddce228f 100644
    <java-symbol type="bool" name="config_isWindowManagerCameraCompatTreatmentEnabled" />
 diff --git a/packages/SquareScreenCompat/Android.bp b/packages/SquareScreenCompat/Android.bp
 new file mode 100644
-index 000000000..6acea5b6d
+index 000000000..07b6ca21f
 --- /dev/null
 +++ b/packages/SquareScreenCompat/Android.bp
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,41 @@
 +//
 +// Copyright (C) 2026 The Android Open Source Project
 +// SPDX-License-Identifier: Apache-2.0
@@ -171,12 +209,17 @@ index 000000000..6acea5b6d
 +        "SettingsLib",
 +    ],
 +    optimize: {
-+        enabled: false,
++        enabled: true,
++        shrink: true,
++        optimize: true,
++        shrink_resources: true,
++        obfuscate: false,
++        proguard_flags_files: ["proguard.flags"],
 +    },
 +}
 diff --git a/packages/SquareScreenCompat/AndroidManifest.xml b/packages/SquareScreenCompat/AndroidManifest.xml
 new file mode 100644
-index 000000000..b200a2288
+index 000000000..c6d7a2118
 --- /dev/null
 +++ b/packages/SquareScreenCompat/AndroidManifest.xml
 @@ -0,0 +1,67 @@
@@ -188,9 +231,9 @@ index 000000000..b200a2288
 +<manifest xmlns:android="http://schemas.android.com/apk/res/android"
 +    package="com.android.squarescreencompat"
 +    android:versionCode="1"
-+    android:versionName="1.0"
-+    android:sharedUserId="android.uid.system">
++    android:versionName="1.0">
 +
++    <uses-permission android:name="android.permission.HIDE_NON_SYSTEM_OVERLAY_WINDOWS" />
 +    <uses-permission android:name="android.permission.REAL_GET_TASKS" />
 +    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 +    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
@@ -318,6 +361,27 @@ index 000000000..3bdf6047a
 +        <permission name="android.permission.WRITE_SECURE_SETTINGS" />
 +    </privapp-permissions>
 +</permissions>
+diff --git a/packages/SquareScreenCompat/proguard.flags b/packages/SquareScreenCompat/proguard.flags
+new file mode 100644
+index 000000000..f0348c6c9
+--- /dev/null
++++ b/packages/SquareScreenCompat/proguard.flags
+@@ -0,0 +1,15 @@
++# Copyright (C) 2026 The Android Open Source Project
++# SPDX-License-Identifier: Apache-2.0
++
++-keepattributes SourceFile,LineNumberTable
++
++# Keep SquareScreenCompat entry points and Fragments
++-keep class com.android.squarescreencompat.** { *; }
++
++# Keep XML-inflated AndroidX / SettingsLib Preference subclasses (e.g. FooterPreference)
++-keep public class * extends androidx.preference.Preference {
++    public <init>(android.content.Context);
++    public <init>(android.content.Context, android.util.AttributeSet);
++    public <init>(android.content.Context, android.util.AttributeSet, int);
++    public <init>(android.content.Context, android.util.AttributeSet, int, int);
++}
 diff --git a/packages/SquareScreenCompat/res/drawable/ic_screen_compat.xml b/packages/SquareScreenCompat/res/drawable/ic_screen_compat.xml
 new file mode 100644
 index 000000000..1dced126e
@@ -375,10 +439,10 @@ index 000000000..af97bc249
 +</vector>
 diff --git a/packages/SquareScreenCompat/res/values-zh-rCN/strings.xml b/packages/SquareScreenCompat/res/values-zh-rCN/strings.xml
 new file mode 100644
-index 000000000..c15b63113
+index 000000000..8d1d42dcc
 --- /dev/null
 +++ b/packages/SquareScreenCompat/res/values-zh-rCN/strings.xml
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,39 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!--
 +     Copyright (C) 2026 The Android Open Source Project
@@ -389,12 +453,12 @@ index 000000000..c15b63113
 +    <string name="screen_compat_settings_summary">单应用比例缩放、折叠大屏 sw600 布局与小程序兼容</string>
 +    <string name="screen_compat_wechat_category_title">微信小程序专属</string>
 +    <string name="screen_compat_wechat_mp_title">微信小程序比例</string>
-+    <string name="screen_compat_wechat_mp_summary_format">%1$s · 不影响微信聊天与朋友圈满屏显示</string>
++    <string name="screen_compat_wechat_mp_summary_format">%1$s · 与微信聊天主界面相互独立</string>
 +    <string name="screen_compat_apps_category_title">单应用兼容设置</string>
 +    <string name="screen_compat_search_hint">搜索应用名称或包名</string>
 +
 +    <string name="screen_compat_mode_default_title">系统默认（%1$s 满屏 · sw%2$ddp）</string>
-+    <string name="screen_compat_mode_default_desc">原生 %1$d×%2$d @ %3$ddpi 满屏单栏显示，适合绝大多数常规应用</string>
++    <string name="screen_compat_mode_default_desc">原生 %1$d×%2$d @ %3$ddpi 满屏单栏显示（不继承宿主或其他规则）</string>
 +    <string name="screen_compat_mode_fold_600_title">折叠大屏（%1$s 满屏 · sw%2$ddp）</string>
 +    <string name="screen_compat_mode_fold_600_desc">满屏无黑边（%1$ddpi），激活左侧导航栏与短视频全高居中播放（如 Instagram）</string>
 +    <string name="screen_compat_mode_tall_2_3_title">宽幅竖屏（2:3 窄边 · %1$d×%2$ddp）</string>
@@ -407,17 +471,23 @@ index 000000000..c15b63113
 +    <string name="screen_compat_short_tall_2_3">宽幅 2:3</string>
 +    <string name="screen_compat_short_tall_16_9">长屏 9:16</string>
 +
++    <string name="screen_compat_restart_warning_app">点击「重启并应用」将立即重启「%1$s」界面，进行中的收银交易、通话或未保存内容可能会中断。</string>
++    <string name="screen_compat_restart_warning_mp">点击「重启并应用」将立即重启已打开的小程序（不影响微信聊天与语音通话主进程）。</string>
++    <string name="screen_compat_apply_restart">重启并应用</string>
++
 +    <string name="screen_compat_tile_label">方屏兼容</string>
 +    <string name="screen_compat_tile_unavailable">请先打开目标应用</string>
++    <string name="screen_compat_tile_locked">解锁后可切换</string>
++    <string name="screen_compat_tile_unsupported_display">当前屏幕无需方屏兼容</string>
 +    <string name="screen_compat_wechat_mp_dialog_title">微信小程序</string>
 +    <string name="screen_compat_footer_summary">所有设置仅对单个应用生效，不改变系统全局最小宽度（短信与系统界面保持舒适单栏）。在 2:3 或 9:16 模式下，双击左右黑边可将窗口靠左、居中或靠右贴边以便单手操作。</string>
 +</resources>
 diff --git a/packages/SquareScreenCompat/res/values/strings.xml b/packages/SquareScreenCompat/res/values/strings.xml
 new file mode 100644
-index 000000000..9e350cfb8
+index 000000000..2b2ac574d
 --- /dev/null
 +++ b/packages/SquareScreenCompat/res/values/strings.xml
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,39 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!--
 +     Copyright (C) 2026 The Android Open Source Project
@@ -428,12 +498,12 @@ index 000000000..9e350cfb8
 +    <string name="screen_compat_settings_summary" translatable="true">Per-app aspect ratio, foldable sw600 layout, and Mini Program scaling</string>
 +    <string name="screen_compat_wechat_category_title" translatable="true">WeChat Mini Programs</string>
 +    <string name="screen_compat_wechat_mp_title" translatable="true">Mini Program aspect ratio</string>
-+    <string name="screen_compat_wechat_mp_summary_format" translatable="true">%1$s · Main WeChat chat stays fullscreen</string>
++    <string name="screen_compat_wechat_mp_summary_format" translatable="true">%1$s · Independent from main WeChat chat</string>
 +    <string name="screen_compat_apps_category_title" translatable="true">Per-app overrides</string>
 +    <string name="screen_compat_search_hint" translatable="true">Search apps</string>
 +
 +    <string name="screen_compat_mode_default_title" translatable="true">System default (%1$s · sw%2$ddp)</string>
-+    <string name="screen_compat_mode_default_desc" translatable="true">Native %1$d×%2$d fullscreen at %3$d dpi for standard single-pane phone layouts</string>
++    <string name="screen_compat_mode_default_desc" translatable="true">Native %1$d×%2$d fullscreen at %3$d dpi (independent of other app overrides)</string>
 +    <string name="screen_compat_mode_fold_600_title" translatable="true">Foldable square (%1$s · sw%2$ddp)</string>
 +    <string name="screen_compat_mode_fold_600_desc" translatable="true">Fullscreen without black bars (%1$d dpi); unlocks left navigation rail and uncropped Reels (e.g. Instagram)</string>
 +    <string name="screen_compat_mode_tall_2_3_title" translatable="true">Wide portrait (2:3 · %1$d×%2$ddp)</string>
@@ -446,8 +516,14 @@ index 000000000..9e350cfb8
 +    <string name="screen_compat_short_tall_2_3" translatable="true">Wide 2:3</string>
 +    <string name="screen_compat_short_tall_16_9" translatable="true">Tall 9:16</string>
 +
++    <string name="screen_compat_restart_warning_app" translatable="true">Applying a new mode restarts "%1$s" immediately and may interrupt active transactions, calls, or unsaved work.</string>
++    <string name="screen_compat_restart_warning_mp" translatable="true">Applying a new mode restarts active Mini Programs immediately (main WeChat chat and calls are unaffected).</string>
++    <string name="screen_compat_apply_restart" translatable="true">Restart &amp; apply</string>
++
 +    <string name="screen_compat_tile_label" translatable="true">Screen compat</string>
 +    <string name="screen_compat_tile_unavailable" translatable="true">Open an app first</string>
++    <string name="screen_compat_tile_locked" translatable="true">Unlock to switch</string>
++    <string name="screen_compat_tile_unsupported_display" translatable="true">Not required on this display</string>
 +    <string name="screen_compat_wechat_mp_dialog_title" translatable="true">WeChat Mini Programs</string>
 +    <string name="screen_compat_footer_summary" translatable="true">Overrides apply per app without changing global display density, keeping SMS and system UI in clean single-pane layouts. Double-tap the left or right black bar in 2:3 or 9:16 mode to align the window for one-handed reach.</string>
 +</resources>
@@ -506,10 +582,10 @@ index 000000000..969178738
 +    SquareScreenCompatOverlay
 diff --git a/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatConfig.java b/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatConfig.java
 new file mode 100644
-index 000000000..60b0f6748
+index 000000000..b478a7f87
 --- /dev/null
 +++ b/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatConfig.java
-@@ -0,0 +1,522 @@
+@@ -0,0 +1,628 @@
 +/*
 + * Copyright (C) 2026 The Android Open Source Project
 + * SPDX-License-Identifier: Apache-2.0
@@ -518,6 +594,7 @@ index 000000000..60b0f6748
 +package com.android.squarescreencompat;
 +
 +import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
++import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS;
 +
 +import android.app.ActivityManager;
 +import android.content.ComponentName;
@@ -525,9 +602,11 @@ index 000000000..60b0f6748
 +import android.content.Context;
 +import android.content.Intent;
 +import android.content.pm.ApplicationInfo;
++import android.content.pm.LauncherApps;
 +import android.content.pm.PackageManager;
 +import android.content.pm.ResolveInfo;
 +import android.os.UserHandle;
++import android.os.UserManager;
 +import android.provider.Settings;
 +import android.text.TextUtils;
 +import android.util.ArraySet;
@@ -536,11 +615,12 @@ index 000000000..60b0f6748
 +import android.view.Gravity;
 +import android.view.View;
 +import android.view.ViewGroup;
++import android.view.Window;
 +import android.view.inputmethod.InputMethodInfo;
 +import android.view.inputmethod.InputMethodManager;
-+import android.widget.ArrayAdapter;
 +import android.widget.LinearLayout;
 +import android.widget.RadioButton;
++import android.widget.ScrollView;
 +import android.widget.TextView;
 +
 +import androidx.annotation.NonNull;
@@ -555,8 +635,8 @@ index 000000000..60b0f6748
 +
 +/**
 + * Device-agnostic Settings.Secure persistence, dynamic launcher/IME exemption discovery,
-+ * foreground task inspection (Android 14–17 AOSP compatible), and mode picker adapter for
-+ * Square Screen Compatibility.
++ * foreground task inspection (Android 14–17 AOSP compatible), tapjacking protection, and explicit
++ * confirmation mode-picker view builder for Square Screen Compatibility.
 + */
 +public final class ScreenCompatConfig {
 +
@@ -587,6 +667,21 @@ index 000000000..60b0f6748
 +    }
 +
 +    private ScreenCompatConfig() {}
++
++    /**
++     * Protects exported Settings activities and confirmation dialogs against overlay tapjacking
++     * without requiring {@code android.uid.system}.
++     */
++    public static void applyTapjackingProtection(@Nullable Window window) {
++        if (window == null) {
++            return;
++        }
++        window.addSystemFlags(SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
++        final View decor = window.getDecorView();
++        if (decor != null) {
++            decor.setFilterTouchesWhenObscured(true);
++        }
++    }
 +
 +    @NonNull
 +    public static Set<String> resolveExemptPackages(@NonNull Context context,
@@ -662,11 +757,9 @@ index 000000000..60b0f6748
 +    public static String getWechatMiniProgramMode(@NonNull Context context,
 +            @NonNull ScreenCompatDisplayProfile profile) {
 +        final ContentResolver resolver = context.getContentResolver();
-+        final int userId = UserHandle.myUserId();
-+        String raw = Settings.Secure.getStringForUser(resolver, SECURE_KEY_MINI_PROGRAM, userId);
++        String raw = Settings.Secure.getString(resolver, SECURE_KEY_MINI_PROGRAM);
 +        if (raw == null) {
-+            raw = Settings.Secure.getStringForUser(
-+                    resolver, LEGACY_SECURE_KEY_MINI_PROGRAM, userId);
++            raw = Settings.Secure.getString(resolver, LEGACY_SECURE_KEY_MINI_PROGRAM);
 +        }
 +        if (TextUtils.isEmpty(raw)) {
 +            return profile.defaultMiniProgramMode;
@@ -677,20 +770,17 @@ index 000000000..60b0f6748
 +    public static void setWechatMiniProgramMode(@NonNull Context context,
 +            @NonNull ScreenCompatDisplayProfile profile, @NonNull String mode) {
 +        final String normalized = normalizeMode(mode, profile.defaultMiniProgramMode);
-+        Settings.Secure.putStringForUser(
-+                context.getContentResolver(), SECURE_KEY_MINI_PROGRAM, normalized,
-+                UserHandle.myUserId());
++        Settings.Secure.putString(
++                context.getContentResolver(), SECURE_KEY_MINI_PROGRAM, normalized);
 +    }
 +
 +    @Nullable
 +    private static String readRawPackagesSpec(@NonNull ContentResolver resolver) {
-+        final int userId = UserHandle.myUserId();
-+        final String primary = Settings.Secure.getStringForUser(
-+                resolver, SECURE_KEY_PACKAGES, userId);
++        final String primary = Settings.Secure.getString(resolver, SECURE_KEY_PACKAGES);
 +        if (primary != null) {
 +            return primary;
 +        }
-+        return Settings.Secure.getStringForUser(resolver, LEGACY_SECURE_KEY_PACKAGES, userId);
++        return Settings.Secure.getString(resolver, LEGACY_SECURE_KEY_PACKAGES);
 +    }
 +
 +    @NonNull
@@ -761,8 +851,7 @@ index 000000000..60b0f6748
 +            }
 +            sb.append(compEntry);
 +        }
-+        Settings.Secure.putStringForUser(
-+                resolver, SECURE_KEY_PACKAGES, sb.toString(), UserHandle.myUserId());
++        Settings.Secure.putString(resolver, SECURE_KEY_PACKAGES, sb.toString());
 +    }
 +
 +    @NonNull
@@ -872,9 +961,7 @@ index 000000000..60b0f6748
 +
 +    /**
 +     * Resolves the topmost visible standard-type task on {@link Display#DEFAULT_DISPLAY} using the
-+     * stable SDK {@link ActivityManager#getRunningTasks(int)} API (with {@code REAL_GET_TASKS}),
-+     * avoiding internal {@code IActivityTaskManager} AIDL signature differences across Android 14
-+     * through Android 17.
++     * stable SDK {@link ActivityManager#getRunningTasks(int)} API (with {@code REAL_GET_TASKS}).
 +     */
 +    @Nullable
 +    @SuppressWarnings("deprecation")
@@ -906,55 +993,150 @@ index 000000000..60b0f6748
 +            if (exemptPackages.contains(pkg)) {
 +                continue;
 +            }
++            final String topClass = expandClassName(pkg, top.getClassName());
++            final String baseClass = (task.baseActivity != null
++                    && pkg.equals(task.baseActivity.getPackageName()))
++                    ? expandClassName(pkg, task.baseActivity.getClassName())
++                    : "";
 +            final boolean isWechatMp = WECHAT_PACKAGE.equals(pkg)
-+                    && (top.getClassName().startsWith(WECHAT_APPBRAND_CLASS_PREFIX)
-+                            || (task.baseActivity != null
-+                                    && task.baseActivity.getClassName()
-+                                            .startsWith(WECHAT_APPBRAND_CLASS_PREFIX)));
++                    && (topClass.startsWith(WECHAT_APPBRAND_CLASS_PREFIX)
++                            || baseClass.startsWith(WECHAT_APPBRAND_CLASS_PREFIX));
 +            if (isWechatMp) {
 +                return new ForegroundTarget(
 +                        WECHAT_PACKAGE,
 +                        context.getString(R.string.screen_compat_wechat_mp_dialog_title),
 +                        true);
 +            }
-+            String label = pkg;
-+            try {
-+                final ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
-+                final CharSequence cs = pm.getApplicationLabel(ai);
-+                if (!TextUtils.isEmpty(cs)) {
-+                    label = cs.toString();
-+                }
-+            } catch (PackageManager.NameNotFoundException ignored) {
-+            }
++            final String label = resolvePackageLabelAcrossProfiles(context, pm, pkg);
 +            return new ForegroundTarget(pkg, label, false);
 +        }
 +        return null;
 +    }
 +
 +    @NonNull
-+    public static ArrayAdapter<String> createModeListAdapter(@NonNull Context themedContext,
-+            @NonNull ScreenCompatDisplayProfile profile, @NonNull String[] modes,
-+            @NonNull String currentMode) {
-+        return new ArrayAdapter<String>(themedContext, 0, modes) {
-+            @NonNull
-+            @Override
-+            public View getView(int position, @Nullable View convertView,
-+                    @NonNull ViewGroup parent) {
-+                final RowHolder holder;
-+                if (convertView == null) {
-+                    holder = createModeRow(themedContext);
-+                    convertView = holder.root;
-+                    convertView.setTag(holder);
-+                } else {
-+                    holder = (RowHolder) convertView.getTag();
-+                }
-+                final String mode = modes[position];
-+                holder.titleView.setText(getModeTitle(themedContext, profile, mode));
-+                holder.summaryView.setText(getModeDescription(themedContext, profile, mode));
-+                holder.radioButton.setChecked(mode.equals(currentMode));
-+                return convertView;
++    public static String expandClassName(@NonNull String pkg, @Nullable String cls) {
++        if (TextUtils.isEmpty(cls)) {
++            return "";
++        }
++        return cls.startsWith(".") ? (pkg + cls) : cls;
++    }
++
++    @NonNull
++    public static String resolvePackageLabelAcrossProfiles(@NonNull Context context,
++            @NonNull PackageManager pm, @NonNull String pkg) {
++        try {
++            final ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
++            final CharSequence cs = pm.getApplicationLabel(ai);
++            if (!TextUtils.isEmpty(cs)) {
++                return cs.toString();
 +            }
-+        };
++        } catch (PackageManager.NameNotFoundException ignored) {
++        }
++        final UserManager um = context.getSystemService(UserManager.class);
++        final LauncherApps launcherApps = context.getSystemService(LauncherApps.class);
++        if (um != null && launcherApps != null) {
++            for (UserHandle profile : um.getUserProfiles()) {
++                try {
++                    final ApplicationInfo ai = launcherApps.getApplicationInfo(pkg, 0, profile);
++                    if (ai != null) {
++                        final CharSequence cs = pm.getApplicationLabel(ai);
++                        if (!TextUtils.isEmpty(cs)) {
++                            return cs.toString();
++                        }
++                    }
++                } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
++                }
++            }
++        }
++        return pkg;
++    }
++
++    public interface OnPendingModeChangedListener {
++        void onSelectionChanged(@NonNull String pendingMode, boolean changedFromCurrent);
++    }
++
++    public static final class ModePickerContent {
++        public final View rootView;
++        private String mSelectedMode;
++
++        ModePickerContent(@NonNull View rootView, @NonNull String initialMode) {
++            this.rootView = rootView;
++            this.mSelectedMode = initialMode;
++        }
++
++        @NonNull
++        public String getSelectedMode() {
++            return mSelectedMode;
++        }
++
++        void setSelectedMode(@NonNull String mode) {
++            mSelectedMode = mode;
++        }
++    }
++
++    /**
++     * Builds a single-dialog mode selector with radio rows and an inline restart warning note so
++     * selecting a mode never restarts or kills an app until the user explicitly taps the dialog's
++     * positive "Restart & apply" confirmation button.
++     */
++    @NonNull
++    public static ModePickerContent createConfirmableModePickerView(
++            @NonNull Context themedContext,
++            @NonNull ScreenCompatDisplayProfile profile,
++            @NonNull String[] modes,
++            @NonNull String currentMode,
++            @NonNull CharSequence warningMessage,
++            @Nullable OnPendingModeChangedListener listener) {
++        final float density = themedContext.getResources().getDisplayMetrics().density;
++        final int padH = Math.round(24f * density);
++        final int topPad = Math.round(8f * density);
++        final int warningTopPad = Math.round(10f * density);
++        final int warningBottomPad = Math.round(4f * density);
++
++        final ScrollView scrollView = new ScrollView(themedContext);
++        final LinearLayout container = new LinearLayout(themedContext);
++        container.setOrientation(LinearLayout.VERTICAL);
++        container.setPaddingRelative(0, topPad, 0, warningBottomPad);
++        scrollView.addView(container, new ViewGroup.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++
++        final ModePickerContent content = new ModePickerContent(scrollView, currentMode);
++        final List<RowHolder> rows = new ArrayList<>(modes.length);
++
++        for (final String mode : modes) {
++            final RowHolder holder = createModeRow(themedContext);
++            holder.titleView.setText(getModeTitle(themedContext, profile, mode));
++            holder.summaryView.setText(getModeDescription(themedContext, profile, mode));
++            holder.radioButton.setChecked(mode.equals(currentMode));
++            holder.root.setFilterTouchesWhenObscured(true);
++            holder.root.setOnClickListener(v -> {
++                content.setSelectedMode(mode);
++                for (int i = 0; i < rows.size(); i++) {
++                    rows.get(i).radioButton.setChecked(modes[i].equals(mode));
++                }
++                if (listener != null) {
++                    listener.onSelectionChanged(mode, !mode.equals(currentMode));
++                }
++            });
++            rows.add(holder);
++            container.addView(holder.root, new LinearLayout.LayoutParams(
++                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        }
++
++        final TextView warningView = new TextView(themedContext);
++        warningView.setText(warningMessage);
++        warningView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
++        warningView.setPaddingRelative(padH, warningTopPad, padH, warningBottomPad);
++        final TypedValue secondaryColor = new TypedValue();
++        if (themedContext.getTheme().resolveAttribute(
++                android.R.attr.textColorSecondary, secondaryColor, true)) {
++            warningView.setTextColor(secondaryColor.resourceId != 0
++                    ? themedContext.getColor(secondaryColor.resourceId) : secondaryColor.data);
++        }
++        container.addView(warningView, new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++
++        return content;
 +    }
 +
 +    private static final class RowHolder {
@@ -1359,10 +1541,10 @@ index 000000000..253781475
 +}
 diff --git a/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatSettingsActivity.java b/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatSettingsActivity.java
 new file mode 100644
-index 000000000..23b8641e3
+index 000000000..9238e5b1e
 --- /dev/null
 +++ b/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatSettingsActivity.java
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,30 @@
 +/*
 + * Copyright (C) 2026 The Android Open Source Project
 + * SPDX-License-Identifier: Apache-2.0
@@ -1371,6 +1553,7 @@ index 000000000..23b8641e3
 +package com.android.squarescreencompat;
 +
 +import android.os.Bundle;
++import android.view.View;
 +
 +import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
 +
@@ -1379,6 +1562,11 @@ index 000000000..23b8641e3
 +    @Override
 +    protected void onCreate(Bundle savedInstanceState) {
 +        super.onCreate(savedInstanceState);
++        ScreenCompatConfig.applyTapjackingProtection(getWindow());
++        final View content = findViewById(android.R.id.content);
++        if (content != null) {
++            content.setFilterTouchesWhenObscured(true);
++        }
 +
 +        if (savedInstanceState == null) {
 +            getSupportFragmentManager().beginTransaction().replace(
@@ -1389,10 +1577,10 @@ index 000000000..23b8641e3
 +}
 diff --git a/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatSettingsFragment.java b/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatSettingsFragment.java
 new file mode 100644
-index 000000000..5b79548ca
+index 000000000..60c506822
 --- /dev/null
 +++ b/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatSettingsFragment.java
-@@ -0,0 +1,392 @@
+@@ -0,0 +1,500 @@
 +/*
 + * Copyright (C) 2026 The Android Open Source Project
 + * SPDX-License-Identifier: Apache-2.0
@@ -1402,9 +1590,12 @@ index 000000000..5b79548ca
 +
 +import android.content.BroadcastReceiver;
 +import android.content.Context;
++import android.content.DialogInterface;
 +import android.content.Intent;
 +import android.content.IntentFilter;
 +import android.content.pm.ApplicationInfo;
++import android.content.pm.LauncherActivityInfo;
++import android.content.pm.LauncherApps;
 +import android.content.pm.PackageManager;
 +import android.content.pm.ResolveInfo;
 +import android.database.ContentObserver;
@@ -1412,13 +1603,15 @@ index 000000000..5b79548ca
 +import android.os.Bundle;
 +import android.os.Handler;
 +import android.os.Looper;
++import android.os.UserHandle;
++import android.os.UserManager;
 +import android.provider.Settings;
 +import android.text.TextUtils;
 +import android.view.Menu;
 +import android.view.MenuInflater;
 +import android.view.MenuItem;
 +import android.view.View;
-+import android.widget.ArrayAdapter;
++import android.widget.Button;
 +import android.widget.SearchView;
 +
 +import androidx.annotation.NonNull;
@@ -1511,6 +1704,7 @@ index 000000000..5b79548ca
 +    @Override
 +    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
 +        super.onViewCreated(view, savedInstanceState);
++        view.setFilterTouchesWhenObscured(true);
 +        requireActivity().addMenuProvider(new MenuProvider() {
 +            @Override
 +            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
@@ -1633,6 +1827,71 @@ index 000000000..5b79548ca
 +                    map.put(pkg, new AppEntry(pkg, label, icon));
 +                }
 +            }
++
++            // Include launcher apps installed in managed profiles (Work Profile, Clone Profile).
++            final UserManager um = appContext.getSystemService(UserManager.class);
++            final LauncherApps launcherApps = appContext.getSystemService(LauncherApps.class);
++            if (um != null && launcherApps != null) {
++                for (UserHandle profile : um.getUserProfiles()) {
++                    try {
++                        final List<LauncherActivityInfo> profileActivities =
++                                launcherApps.getActivityList(null, profile);
++                        if (profileActivities == null) {
++                            continue;
++                        }
++                        for (LauncherActivityInfo lai : profileActivities) {
++                            if (lai == null || lai.getApplicationInfo() == null) {
++                                continue;
++                            }
++                            final String pkg = lai.getApplicationInfo().packageName;
++                            if (TextUtils.isEmpty(pkg)
++                                    || exempt.contains(pkg)
++                                    || map.containsKey(pkg)) {
++                                continue;
++                            }
++                            final CharSequence rawLabel = lai.getLabel();
++                            final String label = !TextUtils.isEmpty(rawLabel)
++                                    ? rawLabel.toString() : pkg;
++                            final Drawable icon = lai.getIcon(0);
++                            map.put(pkg, new AppEntry(pkg, label, icon));
++                        }
++                    } catch (RuntimeException ignored) {
++                    }
++                }
++            }
++
++            // Also surface any non-launcher package that currently has a non-default override
++            // (e.g. set via Quick Settings tile or adb) so it can always be inspected and reset.
++            final Map<String, String> configured = ScreenCompatConfig.getPackageModes(
++                    appContext, exempt);
++            for (String pkg : configured.keySet()) {
++                if (exempt.contains(pkg) || map.containsKey(pkg)) {
++                    continue;
++                }
++                Drawable icon = null;
++                try {
++                    final ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
++                    icon = pm.getApplicationIcon(ai);
++                } catch (PackageManager.NameNotFoundException ignored) {
++                    if (um != null && launcherApps != null) {
++                        for (UserHandle profile : um.getUserProfiles()) {
++                            try {
++                                final ApplicationInfo ai =
++                                        launcherApps.getApplicationInfo(pkg, 0, profile);
++                                if (ai != null) {
++                                    icon = pm.getApplicationIcon(ai);
++                                    break;
++                                }
++                            } catch (PackageManager.NameNotFoundException
++                                    | RuntimeException ignoredProfile) {
++                            }
++                        }
++                    }
++                }
++                final String label = ScreenCompatConfig.resolvePackageLabelAcrossProfiles(
++                        appContext, pm, pkg);
++                map.put(pkg, new AppEntry(pkg, label, icon));
++            }
 +            final List<AppEntry> loaded = new ArrayList<>(map.values());
 +            mHandler.post(() -> {
 +                if (!isAdded()) {
@@ -1656,6 +1915,12 @@ index 000000000..5b79548ca
 +        if (context == null || mWechatMpPref == null || mDisplayProfile == null) {
 +            return;
 +        }
++        if (!mDisplayProfile.eligibleSquareDisplay) {
++            mWechatMpPref.setEnabled(false);
++            mWechatMpPref.setSummary(R.string.screen_compat_tile_unsupported_display);
++            return;
++        }
++        mWechatMpPref.setEnabled(true);
 +        final String mode = ScreenCompatConfig.getWechatMiniProgramMode(context, mDisplayProfile);
 +        final String shortLabel = ScreenCompatConfig.getModeShortLabel(
 +                context, mDisplayProfile, mode);
@@ -1668,6 +1933,7 @@ index 000000000..5b79548ca
 +        if (context == null || mAppsCategory == null || mDisplayProfile == null) {
 +            return;
 +        }
++        mAppsCategory.setEnabled(mDisplayProfile.eligibleSquareDisplay);
 +        final Map<String, String> configuredModes = ScreenCompatConfig.getPackageModes(
 +                context, mExemptPackages);
 +        final String queryLower = mSearchQuery.toLowerCase(Locale.ROOT);
@@ -1724,6 +1990,7 @@ index 000000000..5b79548ca
 +                getString(R.string.screen_compat_wechat_mp_title),
 +                modes,
 +                currentMode,
++                getString(R.string.screen_compat_restart_warning_mp),
 +                selected -> {
 +                    ScreenCompatConfig.setWechatMiniProgramMode(context, mDisplayProfile, selected);
 +                    refreshWechatMpSummary();
@@ -1742,6 +2009,7 @@ index 000000000..5b79548ca
 +                app.label,
 +                modes,
 +                currentMode,
++                getString(R.string.screen_compat_restart_warning_app, app.label),
 +                selected -> {
 +                    ScreenCompatConfig.setPackageMode(
 +                            context, mExemptPackages, app.packageName, selected);
@@ -1749,12 +2017,13 @@ index 000000000..5b79548ca
 +                });
 +    }
 +
-+    private interface OnModeSelectedListener {
-+        void onSelected(@NonNull String mode);
++    private interface OnModeConfirmedListener {
++        void onConfirmed(@NonNull String mode);
 +    }
 +
 +    private void showPickerDialog(@NonNull CharSequence title, @NonNull String[] modes,
-+            @NonNull String currentMode, @NonNull OnModeSelectedListener listener) {
++            @NonNull String currentMode, @NonNull CharSequence warningMessage,
++            @NonNull OnModeConfirmedListener listener) {
 +        final Context context = getContext();
 +        if (context == null || mDisplayProfile == null) {
 +            return;
@@ -1764,18 +2033,45 @@ index 000000000..5b79548ca
 +            mActiveDialog = null;
 +        }
 +        final AlertDialog.Builder builder = new AlertDialog.Builder(context);
-+        final ArrayAdapter<String> adapter = ScreenCompatConfig.createModeListAdapter(
-+                builder.getContext(), mDisplayProfile, modes, currentMode);
++        final AlertDialog[] dialogRef = new AlertDialog[1];
++        final ScreenCompatConfig.ModePickerContent pickerContent =
++                ScreenCompatConfig.createConfirmableModePickerView(
++                        builder.getContext(),
++                        mDisplayProfile,
++                        modes,
++                        currentMode,
++                        warningMessage,
++                        (pendingMode, changed) -> {
++                            final AlertDialog dlg = dialogRef[0];
++                            if (dlg != null) {
++                                final Button applyBtn =
++                                        dlg.getButton(DialogInterface.BUTTON_POSITIVE);
++                                if (applyBtn != null) {
++                                    applyBtn.setEnabled(changed);
++                                }
++                            }
++                        });
 +        final AlertDialog dialog = builder
 +                .setTitle(title)
-+                .setAdapter(adapter, (d, which) -> {
-+                    if (which >= 0 && which < modes.length) {
-+                        listener.onSelected(modes[which]);
-+                    }
-+                    d.dismiss();
-+                })
++                .setView(pickerContent.rootView)
 +                .setNegativeButton(android.R.string.cancel, null)
++                .setPositiveButton(R.string.screen_compat_apply_restart, (d, which) -> {
++                    final String selected = pickerContent.getSelectedMode();
++                    if (!selected.equals(currentMode)) {
++                        listener.onConfirmed(selected);
++                    }
++                })
 +                .create();
++        dialogRef[0] = dialog;
++        ScreenCompatConfig.applyTapjackingProtection(dialog.getWindow());
++        dialog.setOnShowListener(d -> {
++            ScreenCompatConfig.applyTapjackingProtection(dialog.getWindow());
++            final Button applyBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
++            if (applyBtn != null) {
++                applyBtn.setFilterTouchesWhenObscured(true);
++                applyBtn.setEnabled(false);
++            }
++        });
 +        dialog.setOnDismissListener(d -> {
 +            if (mActiveDialog == d) {
 +                mActiveDialog = null;
@@ -1787,10 +2083,10 @@ index 000000000..5b79548ca
 +}
 diff --git a/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatTileService.java b/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatTileService.java
 new file mode 100644
-index 000000000..4b5233d2f
+index 000000000..f7798ca02
 --- /dev/null
 +++ b/packages/SquareScreenCompat/src/com/android/squarescreencompat/ScreenCompatTileService.java
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,199 @@
 +/*
 + * Copyright (C) 2026 The Android Open Source Project
 + * SPDX-License-Identifier: Apache-2.0
@@ -1800,21 +2096,24 @@ index 000000000..4b5233d2f
 +
 +import android.app.AlertDialog;
 +import android.app.PendingIntent;
++import android.content.DialogInterface;
 +import android.content.Intent;
++import android.content.res.Configuration;
 +import android.service.quicksettings.Tile;
 +import android.service.quicksettings.TileService;
 +import android.view.ContextThemeWrapper;
-+import android.widget.ArrayAdapter;
++import android.widget.Button;
 +
 +import java.util.Set;
 +
 +/**
 + * Quick Settings tile for inspecting and switching the Square Screen Compatibility mode of the
-+ * current foreground app or embedded Mini Program in 2 taps.
-+ *
-+ * <p>Compatible with Android 14–17 AOSP Quick Settings as well as custom system QS panels.
++ * current foreground app or embedded Mini Program with explicit restart confirmation and keyguard
++ * unlock enforcement.
 + */
 +public class ScreenCompatTileService extends TileService {
++
++    private AlertDialog mActiveDialog;
 +
 +    @Override
 +    public void onStartListening() {
@@ -1823,9 +2122,40 @@ index 000000000..4b5233d2f
 +    }
 +
 +    @Override
++    public void onStopListening() {
++        dismissActiveDialog();
++        super.onStopListening();
++    }
++
++    @Override
++    public void onDestroy() {
++        dismissActiveDialog();
++        super.onDestroy();
++    }
++
++    private void dismissActiveDialog() {
++        if (mActiveDialog != null) {
++            mActiveDialog.dismiss();
++            mActiveDialog = null;
++        }
++    }
++
++    @Override
 +    public void onClick() {
 +        super.onClick();
++        if (isLocked()) {
++            unlockAndRun(this::handleUnlockedClick);
++            return;
++        }
++        handleUnlockedClick();
++    }
++
++    private void handleUnlockedClick() {
 +        final ScreenCompatDisplayProfile profile = ScreenCompatDisplayProfile.from(this);
++        if (!profile.eligibleSquareDisplay) {
++            updateTileState();
++            return;
++        }
 +        final Set<String> exemptPackages = ScreenCompatConfig.resolveExemptPackages(this, profile);
 +        final ScreenCompatConfig.ForegroundTarget target =
 +                ScreenCompatConfig.resolveForegroundTarget(this, exemptPackages);
@@ -1845,17 +2175,44 @@ index 000000000..4b5233d2f
 +        final String currentMode = target.isWechatMiniProgram
 +                ? ScreenCompatConfig.getWechatMiniProgramMode(this, profile)
 +                : ScreenCompatConfig.getPackageMode(this, exemptPackages, target.packageName);
++        final String warningMessage = target.isWechatMiniProgram
++                ? getString(R.string.screen_compat_restart_warning_mp)
++                : getString(R.string.screen_compat_restart_warning_app, target.displayLabel);
 +
-+        final ContextThemeWrapper themedCtx = new ContextThemeWrapper(
-+                this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
-+        final ArrayAdapter<String> adapter = ScreenCompatConfig.createModeListAdapter(
-+                themedCtx, profile, modes, currentMode);
++        dismissActiveDialog();
++
++        final boolean nightMode = (getResources().getConfiguration().uiMode
++                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
++        final int dialogTheme = nightMode
++                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
++                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
++        final ContextThemeWrapper themedCtx = new ContextThemeWrapper(this, dialogTheme);
++        final AlertDialog[] dialogRef = new AlertDialog[1];
++        final ScreenCompatConfig.ModePickerContent pickerContent =
++                ScreenCompatConfig.createConfirmableModePickerView(
++                        themedCtx,
++                        profile,
++                        modes,
++                        currentMode,
++                        warningMessage,
++                        (pendingMode, changed) -> {
++                            final AlertDialog dlg = dialogRef[0];
++                            if (dlg != null) {
++                                final Button applyBtn =
++                                        dlg.getButton(DialogInterface.BUTTON_POSITIVE);
++                                if (applyBtn != null) {
++                                    applyBtn.setEnabled(changed);
++                                }
++                            }
++                        });
 +
 +        final AlertDialog dialog = new AlertDialog.Builder(themedCtx)
 +                .setTitle(target.displayLabel)
-+                .setAdapter(adapter, (d, which) -> {
-+                    if (which >= 0 && which < modes.length) {
-+                        final String selected = modes[which];
++                .setView(pickerContent.rootView)
++                .setNegativeButton(android.R.string.cancel, null)
++                .setPositiveButton(R.string.screen_compat_apply_restart, (d, which) -> {
++                    final String selected = pickerContent.getSelectedMode();
++                    if (!selected.equals(currentMode)) {
 +                        if (target.isWechatMiniProgram) {
 +                            ScreenCompatConfig.setWechatMiniProgramMode(this, profile, selected);
 +                        } else {
@@ -1864,10 +2221,26 @@ index 000000000..4b5233d2f
 +                        }
 +                        updateTileState();
 +                    }
-+                    d.dismiss();
 +                })
-+                .setNegativeButton(android.R.string.cancel, null)
 +                .create();
++        dialogRef[0] = dialog;
++        // Apply SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS and touch filtering before
++        // addView() runs inside showDialog(dialog) so there is zero 1-frame tapjacking window.
++        ScreenCompatConfig.applyTapjackingProtection(dialog.getWindow());
++        dialog.setOnShowListener(d -> {
++            ScreenCompatConfig.applyTapjackingProtection(dialog.getWindow());
++            final Button applyBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
++            if (applyBtn != null) {
++                applyBtn.setFilterTouchesWhenObscured(true);
++                applyBtn.setEnabled(false);
++            }
++        });
++        dialog.setOnDismissListener(d -> {
++            if (mActiveDialog == d) {
++                mActiveDialog = null;
++            }
++        });
++        mActiveDialog = dialog;
 +        showDialog(dialog);
 +    }
 +
@@ -1879,6 +2252,20 @@ index 000000000..4b5233d2f
 +        tile.setLabel(getString(R.string.screen_compat_tile_label));
 +
 +        final ScreenCompatDisplayProfile profile = ScreenCompatDisplayProfile.from(this);
++        if (!profile.eligibleSquareDisplay) {
++            tile.setState(Tile.STATE_UNAVAILABLE);
++            tile.setSubtitle(getString(R.string.screen_compat_tile_unsupported_display));
++            tile.updateTile();
++            return;
++        }
++
++        if (isLocked()) {
++            tile.setState(Tile.STATE_INACTIVE);
++            tile.setSubtitle(getString(R.string.screen_compat_tile_locked));
++            tile.updateTile();
++            return;
++        }
++
 +        final Set<String> exemptPackages = ScreenCompatConfig.resolveExemptPackages(this, profile);
 +        final ScreenCompatConfig.ForegroundTarget target =
 +                ScreenCompatConfig.resolveForegroundTarget(this, exemptPackages);
@@ -1900,7 +2287,7 @@ index 000000000..4b5233d2f
 +    }
 +}
 diff --git a/services/core/java/com/android/server/wm/ActivityRecord.java b/services/core/java/com/android/server/wm/ActivityRecord.java
-index 85e6a3573..a5e0a99f0 100644
+index 85e6a3573..cef47e281 100644
 --- a/services/core/java/com/android/server/wm/ActivityRecord.java
 +++ b/services/core/java/com/android/server/wm/ActivityRecord.java
 @@ -7741,6 +7741,11 @@ final class ActivityRecord extends WindowToken {
@@ -1915,20 +2302,19 @@ index 85e6a3573..a5e0a99f0 100644
          if (isFixedOrientationLetterboxAllowed
                  || scmPolicy.hasAppCompatDisplayInsetsWithoutInheritance()
                  // In fullscreen, can be letterboxed for aspect ratio.
-@@ -7770,6 +7775,11 @@ final class ActivityRecord extends WindowToken {
-                     Math.min(resolvedConfig.screenWidthDp, resolvedConfig.screenHeightDp);
-         }
- 
+@@ -7816,6 +7821,10 @@ final class ActivityRecord extends WindowToken {
+                 hasFixedRotationTransform(),
+                 getAppCompatDisplayInsets() != null,
+                 task);
 +        if (mAtmService.mSquareScreenCompatPolicy != null) {
 +            mAtmService.mSquareScreenCompatPolicy.finalizeActivityConfigIfNeeded(
 +                    this, newParentConfiguration, resolvedConfig);
 +        }
-+
-         // Assign configuration sequence number into hierarchy because there is a different way than
-         // ensureActivityConfiguration() in this class that uses configuration in WindowState during
-         // layout traversals.
+         sandboxPolicy.resetTmpOverrides();
+ 
+         logAppCompatState();
 diff --git a/services/core/java/com/android/server/wm/ActivityTaskManagerService.java b/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
-index e3ea3454e..efc249031 100644
+index e3ea3454e..a7c9be8be 100644
 --- a/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
 +++ b/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
 @@ -815,6 +815,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
@@ -1967,7 +2353,17 @@ index e3ea3454e..efc249031 100644
                      if (mCompatModePackages.getPackages().size() > 0) {
                          boolean printed = false;
                          for (Map.Entry<String, Integer> entry
-@@ -7997,6 +8005,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
+@@ -7989,6 +7997,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
+ 
+         @Override
+         public void removeUser(int userId) {
++            if (mSquareScreenCompatPolicy != null) {
++                mSquareScreenCompatPolicy.onUserRemoved(userId);
++            }
+             synchronized (mGlobalLock) {
+                 mRootWindowContainer.removeUser(userId);
+                 mPackageConfigPersister.removeUser(userId);
+@@ -7997,6 +8008,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
  
          @Override
          public boolean switchUser(int userId, UserState userState) {
@@ -1977,34 +2373,28 @@ index e3ea3454e..efc249031 100644
              synchronized (mGlobalLock) {
                  mRecentTasks.invalidateIsHomeRecents();
                  return mRootWindowContainer.switchUser(userId, userState);
-diff --git a/services/core/java/com/android/server/wm/AppCompatAspectRatioPolicy.java b/services/core/java/com/android/server/wm/AppCompatAspectRatioPolicy.java
-index 98d18aec7..4f2395db7 100644
---- a/services/core/java/com/android/server/wm/AppCompatAspectRatioPolicy.java
-+++ b/services/core/java/com/android/server/wm/AppCompatAspectRatioPolicy.java
-@@ -351,9 +351,14 @@ class AppCompatAspectRatioPolicy {
-                 default:
-                     // This app doesn't have a preferred orientation, so we keep the length of the
-                     // longer side, and use it to figure-out the length of the shorter side.
--                    if (containingAppWidth < containingAppHeight) {
--                        // Width is the shorter side, so we use the height to figure-out what the
--                        // max. width should be given the aspect ratio.
-+                    if (containingAppWidth < containingAppHeight
-+                            || (containingBounds.width() <= containingBounds.height()
-+                                    && mActivityRecord.getParent() != null
-+                                    && mActivityRecord.getParent().getConfiguration().orientation
-+                                            != ORIENTATION_LANDSCAPE)) {
-+                        // Width is the shorter side (or square / near-square portrait display where
-+                        // vertical system bar insets made containingAppWidth > containingAppHeight),
-+                        // so we use height to figure-out what the max. width should be.
-                         adjustWidth = true;
-                     } else {
-                         // Height is the shorter side, so we use the width to figure-out what the
+diff --git a/services/core/java/com/android/server/wm/AppCompatSizeCompatModePolicy.java b/services/core/java/com/android/server/wm/AppCompatSizeCompatModePolicy.java
+index 57bbd832f..888ef38dc 100644
+--- a/services/core/java/com/android/server/wm/AppCompatSizeCompatModePolicy.java
++++ b/services/core/java/com/android/server/wm/AppCompatSizeCompatModePolicy.java
+@@ -461,6 +461,11 @@ class AppCompatSizeCompatModePolicy {
+      *         aspect ratio.
+      */
+     boolean shouldCreateAppCompatDisplayInsets() {
++        if (mActivityRecord.mAtmService.mSquareScreenCompatPolicy != null
++                && mActivityRecord.mAtmService.mSquareScreenCompatPolicy
++                        .shouldSuppressSizeCompat(mActivityRecord)) {
++            return false;
++        }
+         if (mActivityRecord.mAppCompatController.getAspectRatioOverrides()
+                 .hasFullscreenOverride()) {
+             // If the user has forced the applications aspect ratio to be fullscreen, don't use size
 diff --git a/services/core/java/com/android/server/wm/SquareScreenCompatPolicy.java b/services/core/java/com/android/server/wm/SquareScreenCompatPolicy.java
 new file mode 100644
-index 000000000..1c877ea64
+index 000000000..f6e173a00
 --- /dev/null
 +++ b/services/core/java/com/android/server/wm/SquareScreenCompatPolicy.java
-@@ -0,0 +1,919 @@
+@@ -0,0 +1,1234 @@
 +/*
 + * Copyright (C) 2026 The Android Open Source Project
 + * SPDX-License-Identifier: Apache-2.0
@@ -2012,6 +2402,7 @@ index 000000000..1c877ea64
 +
 +package com.android.server.wm;
 +
++import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 +import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 +import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 +import static android.app.WindowConfiguration.ROTATION_UNDEFINED;
@@ -2022,6 +2413,8 @@ index 000000000..1c877ea64
 +import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 +import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 +import static android.view.Display.DEFAULT_DISPLAY;
++import static android.view.Surface.ROTATION_270;
++import static android.view.Surface.ROTATION_90;
 +
 +import android.annotation.NonNull;
 +import android.annotation.Nullable;
@@ -2043,12 +2436,16 @@ index 000000000..1c877ea64
 +import android.util.DisplayMetrics;
 +import android.util.Slog;
 +import android.util.SparseArray;
-+import android.view.DisplayInfo;
++import android.util.SparseIntArray;
 +
 +import com.android.internal.R;
++import com.android.internal.annotations.GuardedBy;
++import com.android.server.LocalServices;
++import com.android.server.pm.UserManagerInternal;
 +
 +import java.io.PrintWriter;
 +import java.util.ArrayList;
++import java.util.Collection;
 +import java.util.Collections;
 +import java.util.List;
 +import java.util.Map;
@@ -2058,9 +2455,8 @@ index 000000000..1c877ea64
 + * Universal, resolution-independent per-app and embedded mini-program screen compatibility policy
 + * for square and near-square displays (1:1, 6:5, 5:4, 4:3, etc.).
 + *
-+ * <p>Rather than hardcoding device-specific DPI constants, target logical dimensions in {@code dp}
-+ * are read from framework RRO resources ({@code config_squareScreenCompat*}) and mapped dynamically
-+ * to any physical panel resolution:
++ * <p>Target logical dimensions in {@code dp} are read from framework RRO resources
++ * ({@code config_squareScreenCompat*}) and mapped dynamically to any physical panel resolution:
 + * <ul>
 + *     <li>{@link #MODE_DEFAULT}: Native fullscreen at system density.
 + *     <li>{@link #MODE_FOLD_600}: Fullscreen without black bars, scaling {@code densityDpi} so
@@ -2076,12 +2472,14 @@ index 000000000..1c877ea64
 +
 +    private static final String TAG = "SquareScreenCompat";
 +
-+    static final String SECURE_KEY_PACKAGES = "square_screen_compat_packages";
-+    static final String SECURE_KEY_MINI_PROGRAM = "square_screen_compat_wechat_mp";
++    static final String SECURE_KEY_PACKAGES = Settings.Secure.SQUARE_SCREEN_COMPAT_PACKAGES;
++    static final String SECURE_KEY_MINI_PROGRAM = Settings.Secure.SQUARE_SCREEN_COMPAT_WECHAT_MP;
 +
 +    // Legacy P26 Settings.Secure keys retained as transparent read fallbacks.
-+    private static final String LEGACY_SECURE_KEY_PACKAGES = "p26_screen_compat_packages";
-+    private static final String LEGACY_SECURE_KEY_MINI_PROGRAM = "p26_screen_compat_wechat_mp";
++    private static final String LEGACY_SECURE_KEY_PACKAGES =
++            Settings.Secure.LEGACY_P26_SCREEN_COMPAT_PACKAGES;
++    private static final String LEGACY_SECURE_KEY_MINI_PROGRAM =
++            Settings.Secure.LEGACY_P26_SCREEN_COMPAT_WECHAT_MP;
 +
 +    static final String VALUE_DEFAULT = "default";
 +    static final String VALUE_FOLD_600 = "fold_600";
@@ -2100,6 +2498,7 @@ index 000000000..1c877ea64
 +    private static final int MAX_SAFE_DPI = DisplayMetrics.DENSITY_XXXHIGH;
 +
 +    private static final String COMPAT_APP_PACKAGE = "com.android.squarescreencompat";
++    private static final String KILL_REASON = "squareScreenCompat";
 +
 +    /**
 +     * Descriptor for an embedded sub-application container (such as WeChat AppBrand Mini Programs)
@@ -2128,7 +2527,8 @@ index 000000000..1c877ea64
 +                return false;
 +            }
 +            final ComponentName comp = ar.mActivityComponent;
-+            if (comp != null && startsWithAny(comp.getClassName(), activityClassPrefixes)) {
++            if (comp != null && startsWithAny(
++                    expandClassName(hostPackage, comp.getClassName()), activityClassPrefixes)) {
 +                return true;
 +            }
 +            if (ar.info != null && ar.info.processName != null
@@ -2140,7 +2540,8 @@ index 000000000..1c877ea64
 +                if (task != null && task.realActivity != null
 +                        && hostPackage.equals(task.realActivity.getPackageName())
 +                        && startsWithAny(
-+                                task.realActivity.getClassName(), activityClassPrefixes)) {
++                                expandClassName(hostPackage, task.realActivity.getClassName()),
++                                activityClassPrefixes)) {
 +                    return true;
 +                }
 +            }
@@ -2230,19 +2631,39 @@ index 000000000..1c877ea64
 +        }
 +    }
 +
++    private static final class ProcessKillTarget {
++        final String processName;
++        final int uid;
++        final int pid;
++
++        ProcessKillTarget(@NonNull String processName, int uid, int pid) {
++            this.processName = processName;
++            this.uid = uid;
++            this.pid = pid;
++        }
++    }
++
 +    private final ActivityTaskManagerService mService;
 +    private final Handler mHandler;
 +
-+    private boolean mEnabled = true;
-+    private float mMaxSquareAspectRatio = 1.45f;
-+    private int mFoldTargetSwDp = 606;
-+    private int mTall23HeightDp = 720;
-+    private int mTall169HeightDp = 768;
-+    private int mDefaultMiniProgramMode = MODE_TALL_2_3;
-+    private Set<String> mExemptPackages = buildBaseExemptSet(null);
++    // Leaf lock protecting mSnapshotsByUser, mProfileParentByUser, and mLoadingUsers.
++    // Never acquire mGlobalLock or UserManager locks while holding mSnapshotsLock.
++    private final Object mSnapshotsLock = new Object();
++    @GuardedBy("mSnapshotsLock")
++    private final SparseArray<Snapshot> mSnapshotsByUser = new SparseArray<>();
++    @GuardedBy("mSnapshotsLock")
++    private final SparseIntArray mProfileParentByUser = new SparseIntArray();
++    @GuardedBy("mSnapshotsLock")
++    private final ArraySet<Integer> mLoadingUsers = new ArraySet<>();
 +
-+    private volatile Snapshot mSnapshot = new Snapshot(
-+            UserHandle.USER_SYSTEM, MODE_TALL_2_3, Collections.emptyMap(), Collections.emptyList());
++    private volatile boolean mEnabled = true;
++    private volatile float mMaxSquareAspectRatio = 1.45f;
++    private volatile int mFoldTargetSwDp = 606;
++    private volatile int mTall23HeightDp = 720;
++    private volatile int mTall169HeightDp = 768;
++    private volatile int mDefaultMiniProgramMode = MODE_TALL_2_3;
++    private volatile Set<String> mExemptPackages = buildBaseExemptSet(null);
++
 +    private ContentObserver mSettingsObserver;
 +
 +    SquareScreenCompatPolicy(@NonNull ActivityTaskManagerService service,
@@ -2259,8 +2680,14 @@ index 000000000..1c877ea64
 +        final ContentResolver resolver = mService.mContext.getContentResolver();
 +        mSettingsObserver = new ContentObserver(mHandler) {
 +            @Override
-+            public void onChange(boolean selfChange, @Nullable Uri uri, int flags) {
-+                reloadFromSettings(/* applyChanges= */ true);
++            public void onChange(boolean selfChange, @NonNull Collection<Uri> uris, int flags,
++                    @NonNull UserHandle user) {
++                final int changedUserId = user.getIdentifier();
++                if (changedUserId == UserHandle.USER_ALL) {
++                    reloadAllUsers(/* applyChanges= */ true);
++                } else {
++                    reloadForUser(changedUserId, /* applyChanges= */ true);
++                }
 +            }
 +        };
 +        final String[] keys = new String[] {
@@ -2276,7 +2703,7 @@ index 000000000..1c877ea64
 +                    mSettingsObserver,
 +                    UserHandle.USER_ALL);
 +        }
-+        reloadFromSettings(/* applyChanges= */ false);
++        reloadAllUsers(/* applyChanges= */ false);
 +    }
 +
 +    private void loadDeviceConfigResources() {
@@ -2322,24 +2749,98 @@ index 000000000..1c877ea64
 +        mHandler.post(() -> reloadForUser(userId, /* applyChanges= */ true));
 +    }
 +
-+    private void reloadFromSettings(boolean applyChanges) {
-+        reloadForUser(mService.getCurrentUserId(), applyChanges);
++    void onUserRemoved(int userId) {
++        synchronized (mSnapshotsLock) {
++            mSnapshotsByUser.remove(userId);
++            mProfileParentByUser.delete(userId);
++            mLoadingUsers.remove(userId);
++        }
 +    }
 +
-+    private void reloadForUser(int userId, boolean applyChanges) {
++    private void refreshProfileParents(@Nullable UserManagerInternal umi, @NonNull int[] userIds) {
++        if (umi == null) {
++            return;
++        }
++        final SparseIntArray mapping = new SparseIntArray(userIds.length);
++        for (int i = 0; i < userIds.length; i++) {
++            final int uid = userIds[i];
++            mapping.put(uid, umi.getProfileParentId(uid));
++        }
++        synchronized (mSnapshotsLock) {
++            for (int i = 0; i < mapping.size(); i++) {
++                mProfileParentByUser.put(mapping.keyAt(i), mapping.valueAt(i));
++            }
++        }
++    }
++
++    private int resolveCachedRuleOwnerUserId(int userId) {
++        synchronized (mSnapshotsLock) {
++            final int idx = mProfileParentByUser.indexOfKey(userId);
++            return idx >= 0 ? mProfileParentByUser.valueAt(idx) : userId;
++        }
++    }
++
++    private void reloadAllUsers(boolean applyChanges) {
++        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
++        final int[] userIds = umi != null
++                ? umi.getUserIds()
++                : new int[] { mService.getCurrentUserId() };
++        refreshProfileParents(umi, userIds);
++        final ArraySet<Integer> reloadedOwners = new ArraySet<>();
++        for (int i = 0; i < userIds.length; i++) {
++            final int ownerId = umi != null ? umi.getProfileParentId(userIds[i]) : userIds[i];
++            if (reloadedOwners.add(ownerId)) {
++                reloadForUser(ownerId, applyChanges);
++            }
++        }
++    }
++
++    @NonNull
++    private Snapshot getSnapshotForUser(int userId) {
++        final boolean scheduleLoad;
++        final Snapshot fallback;
++        synchronized (mSnapshotsLock) {
++            final int parentIdx = mProfileParentByUser.indexOfKey(userId);
++            final int ownerUserId = parentIdx >= 0
++                    ? mProfileParentByUser.valueAt(parentIdx) : userId;
++            final Snapshot existing = mSnapshotsByUser.get(ownerUserId);
++            if (parentIdx >= 0 && existing != null) {
++                return existing;
++            }
++            scheduleLoad = mLoadingUsers.add(userId);
++            fallback = existing != null
++                    ? existing : mSnapshotsByUser.get(mService.getCurrentUserId());
++        }
++        if (scheduleLoad) {
++            mHandler.post(() -> reloadForUser(userId, /* applyChanges= */ true));
++        }
++        if (fallback != null) {
++            return fallback;
++        }
++        return new Snapshot(
++                userId, mDefaultMiniProgramMode, Collections.emptyMap(), Collections.emptyList());
++    }
++
++    private void reloadForUser(int rawUserId, boolean applyChanges) {
++        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
++        if (umi != null) {
++            refreshProfileParents(umi, umi.getUserIds());
++        }
++        final int ownerUserId = umi != null ? umi.getProfileParentId(rawUserId) : rawUserId;
++
 +        final ContentResolver resolver = mService.mContext.getContentResolver();
 +        String rawPackages = Settings.Secure.getStringForUser(
-+                resolver, SECURE_KEY_PACKAGES, userId);
++                resolver, SECURE_KEY_PACKAGES, ownerUserId);
 +        if (rawPackages == null) {
 +            rawPackages = Settings.Secure.getStringForUser(
-+                    resolver, LEGACY_SECURE_KEY_PACKAGES, userId);
++                    resolver, LEGACY_SECURE_KEY_PACKAGES, ownerUserId);
 +        }
 +
 +        String rawMiniProgram = Settings.Secure.getStringForUser(
-+                resolver, SECURE_KEY_MINI_PROGRAM, userId);
++                resolver, SECURE_KEY_MINI_PROGRAM, ownerUserId);
 +        if (rawMiniProgram == null) {
 +            rawMiniProgram = Settings.Secure.getStringForUser(
-+                    resolver, LEGACY_SECURE_KEY_MINI_PROGRAM, userId);
++                    resolver, LEGACY_SECURE_KEY_MINI_PROGRAM, ownerUserId);
 +        }
 +
 +        final int miniProgramMode = TextUtils.isEmpty(rawMiniProgram)
@@ -2351,31 +2852,45 @@ index 000000000..1c877ea64
 +        parsePackagesAndComponentsSpec(
 +                rawPackages, mExemptPackages, parsedPackages, parsedComponents);
 +
-+        final Snapshot oldSnapshot = mSnapshot;
 +        final Snapshot newSnapshot = new Snapshot(
-+                userId,
++                ownerUserId,
 +                miniProgramMode,
 +                parsedPackages.isEmpty()
 +                        ? Collections.emptyMap() : Collections.unmodifiableMap(parsedPackages),
 +                parsedComponents.isEmpty()
 +                        ? Collections.emptyList() : Collections.unmodifiableList(parsedComponents));
-+        mSnapshot = newSnapshot;
++
++        final Snapshot oldSnapshot;
++        final boolean newlyMappedProfile = (rawUserId != ownerUserId);
++        synchronized (mSnapshotsLock) {
++            mProfileParentByUser.put(rawUserId, ownerUserId);
++            mProfileParentByUser.put(ownerUserId, ownerUserId);
++            oldSnapshot = mSnapshotsByUser.get(ownerUserId);
++            mSnapshotsByUser.put(ownerUserId, newSnapshot);
++            mLoadingUsers.remove(rawUserId);
++            mLoadingUsers.remove(ownerUserId);
++        }
 +
 +        if (!applyChanges) {
 +            return;
 +        }
 +
-+        final boolean miniProgramChanged = oldSnapshot.miniProgramMode != newSnapshot.miniProgramMode;
++        final Snapshot baseline = (oldSnapshot != null && !newlyMappedProfile)
++                ? oldSnapshot
++                : new Snapshot(ownerUserId, mDefaultMiniProgramMode,
++                        Collections.emptyMap(), Collections.emptyList());
++
++        final boolean miniProgramChanged = baseline.miniProgramMode != newSnapshot.miniProgramMode;
 +        final ArraySet<String> changedPackages = new ArraySet<>();
-+        collectDiffPackages(oldSnapshot.packageModes, newSnapshot.packageModes, changedPackages);
++        collectDiffPackages(baseline.packageModes, newSnapshot.packageModes, changedPackages);
 +        collectDiffComponents(
-+                oldSnapshot.componentOverrides, newSnapshot.componentOverrides, changedPackages);
++                baseline.componentOverrides, newSnapshot.componentOverrides, changedPackages);
 +
 +        if (!miniProgramChanged && changedPackages.isEmpty()) {
 +            return;
 +        }
 +
-+        applyLiveRuleUpdates(changedPackages, miniProgramChanged);
++        applyLiveRuleUpdates(ownerUserId, changedPackages, miniProgramChanged);
 +    }
 +
 +    private static void collectDiffPackages(@NonNull Map<String, Integer> oldMap,
@@ -2417,32 +2932,60 @@ index 000000000..1c877ea64
 +        }
 +    }
 +
-+    private void applyLiveRuleUpdates(@NonNull Set<String> changedPackages,
++    private void applyLiveRuleUpdates(int ownerUserId, @NonNull Set<String> changedPackages,
 +            boolean miniProgramChanged) {
-+        final ArrayList<WindowProcessController> processesToKill = new ArrayList<>();
++        final ArrayList<ProcessKillTarget> processesToKill = new ArrayList<>();
 +        synchronized (mService.mGlobalLock) {
 +            final ArraySet<WindowProcessController> restartedVisibleProcs = new ArraySet<>();
 +            mService.mRootWindowContainer.forAllActivities(ar -> {
-+                if (ar.packageName == null) {
++                if (resolveCachedRuleOwnerUserId(ar.mUserId) != ownerUserId
++                        || ar.packageName == null) {
 +                    return;
 +                }
-+                final boolean matchPkg = changedPackages.contains(ar.packageName);
-+                final boolean matchEmbedded = miniProgramChanged && matchesEmbeddedContainer(ar);
-+                if (!matchPkg && !matchEmbedded) {
++                final boolean isEmbedded = matchesEmbeddedContainer(ar);
++                final boolean matched = isEmbedded
++                        ? miniProgramChanged
++                        : changedPackages.contains(ar.packageName);
++                if (!matched) {
 +                    return;
 +                }
++
++                // Clear sticky SizeCompatMode overrides (mCompatDisplayInsets & requested
++                // densityDpi) BEFORE recomputing so unresizable/fixed-orientation tasks revert
++                // cleanly to system DPI when switched back to MODE_DEFAULT.
++                resetActivityCompatConfig(ar);
 +                ar.recomputeConfiguration();
-+                if (ar.app != null && (ar.isVisible() || ar.isVisibleRequested())) {
-+                    if (restartedVisibleProcs.add(ar.app)) {
-+                        ar.restartProcessIfVisible();
++
++                if (!ar.attachedToProcess() || ar.finishing) {
++                    return;
++                }
++                if (ar.isVisible() || ar.isVisibleRequested()) {
++                    final WindowProcessController proc = ar.app;
++                    if (restartedVisibleProcs.contains(proc)) {
++                        return;
 +                    }
++                    if (tryRestartVisibleActivityProcess(ar)) {
++                        restartedVisibleProcs.add(proc);
++                    } else {
++                        // Fallback when process-level restart is skipped (e.g. saved-state /
++                        // foreground-service constraints): force an immediate in-place Activity
++                        // configuration relaunch so the new mode still takes effect right away.
++                        ensureActivityConfigUpdated(ar);
++                    }
++                } else {
++                    // Ensure stopped/background activities recreate cleanly on next resume even if
++                    // their host process is kept alive due to a foreground service.
++                    ensureActivityConfigUpdated(ar);
 +                }
 +            });
 +
 +            final SparseArray<WindowProcessController> pidMap = mService.mProcessMap.getPidMap();
 +            for (int i = pidMap.size() - 1; i >= 0; i--) {
 +                final WindowProcessController proc = pidMap.valueAt(i);
-+                if (proc == null || proc.mInfo == null || restartedVisibleProcs.contains(proc)) {
++                if (proc == null
++                        || resolveCachedRuleOwnerUserId(proc.mUserId) != ownerUserId
++                        || proc.mInfo == null || proc.mName == null || proc.getPid() <= 0
++                        || restartedVisibleProcs.contains(proc)) {
 +                    continue;
 +                }
 +                final String pkg = proc.mInfo.packageName;
@@ -2450,19 +2993,37 @@ index 000000000..1c877ea64
 +                    continue;
 +                }
 +                final boolean isEmbeddedProc = matchesEmbeddedContainerProcess(proc);
-+                final boolean matchEmbedded = miniProgramChanged && isEmbeddedProc;
-+                final boolean matchHostPkg = changedPackages.contains(pkg) && !isEmbeddedProc;
-+                if (matchEmbedded || matchHostPkg) {
-+                    processesToKill.add(proc);
++                final boolean matched = isEmbeddedProc
++                        ? miniProgramChanged
++                        : changedPackages.contains(pkg);
++                if (!matched) {
++                    continue;
 +                }
++                // Never kill processes running foreground services (e.g. print spoolers, ongoing
++                // VoIP/WeChat calls, POS peripherals) or active foreground UI; refresh their
++                // Application override configuration in-place if no Activity currently drives it.
++                if (proc.hasForegroundServices()
++                        || proc.hasForegroundActivities()
++                        || proc.getReportedProcState() <= PROCESS_STATE_IMPORTANT_FOREGROUND) {
++                    if (!proc.registeredForActivityConfigChanges()) {
++                        proc.onRequestedOverrideConfigurationChanged(
++                                proc.getRequestedOverrideConfiguration());
++                    }
++                    continue;
++                }
++                processesToKill.add(new ProcessKillTarget(
++                        proc.mName, proc.mUid, proc.getPid()));
 +            }
 +        }
 +
-+        for (int i = 0; i < processesToKill.size(); i++) {
-+            final WindowProcessController proc = processesToKill.get(i);
-+            Slog.i(TAG, "Killing background process " + proc.mName + " (pid=" + proc.getPid()
-+                    + ") to apply updated square screen compat mode");
-+            Process.killProcessQuiet(proc.getPid());
++        if (mService.mAmInternal != null) {
++            for (int i = 0; i < processesToKill.size(); i++) {
++                final ProcessKillTarget target = processesToKill.get(i);
++                Slog.i(TAG, "Killing background process " + target.processName
++                        + " (pid=" + target.pid + ", uid=" + target.uid
++                        + ") via AMS to apply updated square screen compat mode");
++                mService.mAmInternal.killProcess(target.processName, target.uid, KILL_REASON);
++            }
 +        }
 +    }
 +
@@ -2491,6 +3052,7 @@ index 000000000..1c877ea64
 +        final int targetDpi = computeTargetDpi(mode, parentBounds, parentDpi);
 +
 +        if (mode == MODE_FOLD_600) {
++            clearLetterboxBoundsForFullscreenMode(ar, resolvedConfig);
 +            resolvedConfig.densityDpi = targetDpi;
 +            return true;
 +        }
@@ -2558,20 +3120,10 @@ index 000000000..1c877ea64
 +            resolvedConfig.windowConfiguration.setMaxBounds(new Rect(effectiveBounds));
 +        }
 +
-+        final boolean useLegacyInsets = shouldUseLegacyInsetsForConfig(ar.info.applicationInfo);
-+
 +        final Rect appBounds = new Rect(effectiveBounds);
 +        final Rect configBounds = new Rect(effectiveBounds);
-+        if (useLegacyInsets) {
-+            int rotation = parentConfig.windowConfiguration.getRotation();
-+            if (rotation == ROTATION_UNDEFINED) {
-+                rotation = dc.getRotation();
-+            }
-+            final DisplayInfo di = dc.getDisplayInfo();
-+            final DisplayPolicy.DecorInsets.Info decor = dc.getDisplayPolicy()
-+                    .getDecorInsetsInfo(rotation, di.logicalWidth, di.logicalHeight);
-+            appBounds.intersect(decor.mOverrideNonDecorFrame);
-+            configBounds.intersect(decor.mOverrideConfigFrame);
++        if (shouldUseLegacyInsetsForActivity(ar)) {
++            intersectLegacyDecorInsets(dc, parentConfig, appBounds, configBounds);
 +        }
 +
 +        resolvedConfig.windowConfiguration.setAppBounds(appBounds);
@@ -2600,9 +3152,11 @@ index 000000000..1c877ea64
 +    }
 +
 +    /**
-+     * Hook called in {@link WindowProcessController#resolveOverrideConfiguration} so SDKs and
-+     * mini-program JS runtimes reading {@code ApplicationContext.getResources()} receive
-+     * consistent bounds, densityDpi, and smallestScreenWidthDp.
++     * Hook called in {@link WindowProcessController#resolveOverrideConfiguration} ONLY when the
++     * process does not yet have an active {@code mConfigActivityRecord} (e.g. during prewarmed
++     * {@code Application.onCreate()}). Once an Activity attaches, {@link WindowProcessController}
++     * inherits that Activity's exact resolved configuration automatically, keeping landscape video
++     * and multi-window DPIs 100% consistent between {@code Application} and {@code Activity}.
 +     */
 +    void applyToProcessIfNeeded(@NonNull WindowProcessController wpc,
 +            @NonNull Configuration parentConfig, @NonNull Configuration resolvedConfig) {
@@ -2641,11 +3195,17 @@ index 000000000..1c877ea64
 +            resolvedConfig.windowConfiguration.setBounds(targetBounds);
 +        }
 +
-+        resolvedConfig.windowConfiguration.setMaxBounds(targetBounds);
-+        resolvedConfig.windowConfiguration.setAppBounds(targetBounds);
++        final Rect appBounds = new Rect(targetBounds);
++        final Rect configBounds = new Rect(targetBounds);
++        if (wpc.mInfo != null && shouldUseLegacyInsetsForConfig(wpc.mInfo)) {
++            intersectLegacyDecorInsets(dc, parentConfig, appBounds, configBounds);
++        }
++
++        resolvedConfig.windowConfiguration.setMaxBounds(new Rect(targetBounds));
++        resolvedConfig.windowConfiguration.setAppBounds(appBounds);
 +        resolvedConfig.densityDpi = targetDpi;
-+        resolvedConfig.screenWidthDp = Math.max(1, (int) (targetBounds.width() / density + 0.5f));
-+        resolvedConfig.screenHeightDp = Math.max(1, (int) (targetBounds.height() / density + 0.5f));
++        resolvedConfig.screenWidthDp = Math.max(1, (int) (configBounds.width() / density + 0.5f));
++        resolvedConfig.screenHeightDp = Math.max(1, (int) (configBounds.height() / density + 0.5f));
 +        resolvedConfig.smallestScreenWidthDp = Math.max(1, (int) (
 +                Math.min(targetBounds.width(), targetBounds.height()) / density + 0.5f));
 +        resolvedConfig.compatScreenWidthDp = resolvedConfig.screenWidthDp;
@@ -2665,6 +3225,66 @@ index 000000000..1c877ea64
 +                    Configuration.resetScreenLayout(parentConfig.screenLayout),
 +                    resolvedConfig.screenWidthDp, resolvedConfig.screenHeightDp);
 +        }
++    }
++
++    /**
++     * Suppresses AOSP {@code SizeCompatMode} ({@code AppCompatDisplayInsets} /
++     * {@code CompatDisplayInsets}) while {@code ar} is actively managed by a non-default
++     * {@link SquareScreenCompatPolicy} mode so WM Shell does not display a floating Size-Compat
++     * restart button over unresizable portrait apps/games or lock stale parent bounds.
++     */
++    boolean shouldSuppressSizeCompat(@NonNull ActivityRecord ar) {
++        if (!mEnabled) {
++            return false;
++        }
++        DisplayContent dc = getDisplayContent(ar);
++        if (dc == null && mService.mWindowManager != null) {
++            dc = mService.mWindowManager.getDefaultDisplayContentLocked();
++        }
++        final Configuration parentConfig = ar.getParent() != null
++                ? ar.getParent().getConfiguration()
++                : (dc != null ? dc.getConfiguration() : null);
++        if (parentConfig == null) {
++            return false;
++        }
++        final int mode = resolveModeForActivity(ar, parentConfig);
++        if (mode == MODE_DEFAULT) {
++            return false;
++        }
++        if (mode != MODE_FOLD_600
++                && ar.getRequestedConfigurationOrientation() == ORIENTATION_LANDSCAPE) {
++            return false;
++        }
++        final Rect parentBounds = parentConfig.windowConfiguration.getBounds();
++        return !parentBounds.isEmpty() && isEligibleNearSquareDisplay(dc, parentBounds);
++    }
++
++    /**
++     * Returns {@code true} when {@code ar} is actively pillarboxed in {@link #MODE_TALL_2_3} or
++     * {@link #MODE_TALL_16_9} on a square or near-square display, enabling double-tap horizontal
++     * reachability even on early Android 14 BSPs whose {@code LetterboxUiController} checked
++     * {@code parentConfiguration.orientation == ORIENTATION_LANDSCAPE}.
++     */
++    boolean isHorizontallyPillarboxed(@NonNull ActivityRecord ar,
++            @NonNull Configuration parentConfig) {
++        if (!mEnabled) {
++            return false;
++        }
++        final int mode = resolveModeForActivity(ar, parentConfig);
++        if (mode != MODE_TALL_2_3 && mode != MODE_TALL_16_9) {
++            return false;
++        }
++        if (ar.getRequestedConfigurationOrientation() == ORIENTATION_LANDSCAPE) {
++            return false;
++        }
++        final DisplayContent dc = getDisplayContent(ar);
++        final Rect parentBounds = parentConfig.windowConfiguration.getBounds();
++        if (dc == null || parentBounds.isEmpty()
++                || !isEligibleNearSquareDisplay(dc, parentBounds)) {
++            return false;
++        }
++        final Rect activityBounds = ar.getScreenResolvedBounds();
++        return !activityBounds.isEmpty() && parentBounds.width() > activityBounds.width();
 +    }
 +
 +    private int computeTargetDpi(int mode, @NonNull Rect parentBounds, int parentDpi) {
@@ -2740,7 +3360,7 @@ index 000000000..1c877ea64
 +            return MODE_DEFAULT;
 +        }
 +
-+        final Snapshot snapshot = mSnapshot;
++        final Snapshot snapshot = getSnapshotForUser(ar.mUserId);
 +        final List<ComponentPrefixOverride> compRules = snapshot.componentOverrides;
 +        for (int i = 0; i < compRules.size(); i++) {
 +            final ComponentPrefixOverride rule = compRules.get(i);
@@ -2748,7 +3368,10 @@ index 000000000..1c877ea64
 +                return rule.mode;
 +            }
 +        }
-+        if (matchesEmbeddedContainer(ar) && snapshot.miniProgramMode != MODE_DEFAULT) {
++        // Embedded containers (e.g. WeChat Mini Programs) are strictly independent from the host
++        // app: selecting MODE_DEFAULT ("System default 1:1") always yields true 1:1 fullscreen
++        // rather than inheriting the host package's override.
++        if (matchesEmbeddedContainer(ar)) {
 +            return snapshot.miniProgramMode;
 +        }
 +        return snapshot.packageModes.getOrDefault(pkg, MODE_DEFAULT);
@@ -2764,8 +3387,8 @@ index 000000000..1c877ea64
 +                || mExemptPackages.contains(pkg)) {
 +            return MODE_DEFAULT;
 +        }
-+        final Snapshot snapshot = mSnapshot;
-+        if (matchesEmbeddedContainerProcess(wpc) && snapshot.miniProgramMode != MODE_DEFAULT) {
++        final Snapshot snapshot = getSnapshotForUser(wpc.mUserId);
++        if (matchesEmbeddedContainerProcess(wpc)) {
 +            return snapshot.miniProgramMode;
 +        }
 +        return snapshot.packageModes.getOrDefault(pkg, MODE_DEFAULT);
@@ -2878,7 +3501,8 @@ index 000000000..1c877ea64
 +    }
 +
 +    void dump(@NonNull PrintWriter pw, @NonNull String prefix) {
-+        final Snapshot s = mSnapshot;
++        final int currentUserId = mService.getCurrentUserId();
++        final Snapshot s = getSnapshotForUser(currentUserId);
 +        pw.println(prefix + "SquareScreenCompatPolicy (enabled=" + mEnabled
 +                + ", maxRatio=" + mMaxSquareAspectRatio
 +                + ", foldSwDp=" + mFoldTargetSwDp
@@ -2899,12 +3523,85 @@ index 000000000..1c877ea64
 +    // =========================================================================================
 +
 +    /**
-+     * Synchronizes aspect-ratio letterbox inner bounds on {@link ActivityRecord} so pure-black
-+     * pillarbox surfaces and double-tap horizontal reachability track the overridden viewport.
++     * Clears cached SizeCompatMode display insets and sticky {@code requestedOverrideConfiguration}
++     * fields (such as {@code densityDpi} written by {@code updateAppCompatDisplayInsets()}).
 +     *
-+     * <p>Android 14 AOSP backport note: {@code mAppCompatController} was extracted in Android 15.
-+     * On Android 14 AOSP, replace the body with {@code ar.setLetterboxBoundsForAspectRatio(bounds)}
-+     * (or assign package-private {@code ar.mLetterboxBoundsForAspectRatio = bounds}).
++     * <p>Android 14 AOSP backport note: replace with {@code ar.clearSizeCompatMode();}.
++     */
++    private static void resetActivityCompatConfig(@NonNull ActivityRecord ar) {
++        ar.resetCompatConfiguration();
++    }
++
++    /**
++     * Attempts a visible process restart and returns {@code true} only if {@code ar} actually
++     * transitioned into {@link ActivityRecord.State#RESTARTING_PROCESS}.
++     *
++     * <p>Android 14 AOSP backport note: guard with {@code !ar.hasSavedState()} before calling
++     * {@code ar.restartProcessIfVisible()} because Android 14's {@code if (!mVisibleRequested ||
++     * mHaveState)} path sets {@code RESTARTING_PROCESS} and then aborts without restarting when
++     * {@code procState <= PROCESS_STATE_IMPORTANT_FOREGROUND}.
++     */
++    private static boolean tryRestartVisibleActivityProcess(@NonNull ActivityRecord ar) {
++        if (!ar.isVisibleRequested() || ar.finishing || !ar.attachedToProcess()
++                || ar.app.hasForegroundServices()) {
++            return false;
++        }
++        ar.restartProcessIfVisible();
++        return ar.isState(ActivityRecord.State.RESTARTING_PROCESS);
++    }
++
++    /**
++     * Forces {@code ar} to re-evaluate and relaunch with its updated override configuration even
++     * when its host process is not killed.
++     *
++     * <p>Android 14 AOSP backport note: dispatch dynamically to 1-arg (QPR3) or 3-arg (r1..QPR1)
++     * {@code ActivityRecord.ensureActivityConfiguration}.
++     */
++    private static void ensureActivityConfigUpdated(@NonNull ActivityRecord ar) {
++        ar.ensureActivityConfiguration(true /* ignoreVisibility */);
++    }
++
++    /**
++     * Intersects {@code outAppBounds} and {@code outConfigBounds} with legacy system-bar decor
++     * frames using dimensions aligned with {@code rotation}.
++     *
++     * <p>Android 14 AOSP backport note: use {@code decor.mNonDecorFrame} and
++     * {@code decor.mConfigFrame}.
++     */
++    private static void intersectLegacyDecorInsets(@NonNull DisplayContent dc,
++            @NonNull Configuration parentConfig, @NonNull Rect outAppBounds,
++            @NonNull Rect outConfigBounds) {
++        int rotation = parentConfig.windowConfiguration.getRotation();
++        if (rotation == ROTATION_UNDEFINED) {
++            rotation = dc.getRotation();
++        }
++        final boolean rotated = (rotation == ROTATION_90 || rotation == ROTATION_270);
++        final int dw = rotated ? dc.mBaseDisplayHeight : dc.mBaseDisplayWidth;
++        final int dh = rotated ? dc.mBaseDisplayWidth : dc.mBaseDisplayHeight;
++        final DisplayPolicy.DecorInsets.Info decor = dc.getDisplayPolicy()
++                .getDecorInsetsInfo(rotation, dw, dh);
++        outAppBounds.intersect(decor.mOverrideNonDecorFrame);
++        outConfigBounds.intersect(decor.mOverrideConfigFrame);
++    }
++
++    /**
++     * Clears any manifest aspect-ratio letterbox bounds already computed earlier in
++     * {@code ActivityRecord#resolveOverrideConfiguration} so {@link #MODE_FOLD_600} always renders
++     * true fullscreen without black bars.
++     *
++     * <p>Android 14 AOSP backport note: call {@code ar.clearSquareCompatLetterbox();}.
++     */
++    private static void clearLetterboxBoundsForFullscreenMode(@NonNull ActivityRecord ar,
++            @NonNull Configuration resolvedConfig) {
++        resolvedConfig.windowConfiguration.setBounds(null);
++        resolvedConfig.windowConfiguration.setAppBounds(null);
++        ar.mAppCompatController.getAspectRatioPolicy().reset();
++    }
++
++    /**
++     * Synchronizes aspect-ratio letterbox inner bounds on {@link ActivityRecord}.
++     *
++     * <p>Android 14 AOSP backport note: replace with {@code ar.markSquareCompatLetterboxed();}.
 +     */
 +    private static void notifyLetterboxBoundsForAspectRatio(@NonNull ActivityRecord ar,
 +            @NonNull Rect bounds) {
@@ -2912,12 +3609,20 @@ index 000000000..1c877ea64
 +    }
 +
 +    /**
++     * Returns whether {@code ar} should subtract legacy non-decor / system-bar insets from
++     * {@code appBounds} and {@code screenWidthDp}/{@code screenHeightDp}.
++     *
++     * <p>Android 14 AOSP backport note: {@code return true;}.
++     */
++    private static boolean shouldUseLegacyInsetsForActivity(@NonNull ActivityRecord ar) {
++        return ar.mOptOutEdgeToEdge || shouldUseLegacyInsetsForConfig(ar.info.applicationInfo);
++    }
++
++    /**
 +     * Returns whether {@code screenWidthDp}/{@code screenHeightDp} should subtract non-decor /
 +     * system-bar insets.
 +     *
-+     * <p>Android 14 AOSP backport note: {@code INSETS_DECOUPLED_CONFIGURATION_ENFORCED} was added
-+     * in Android 15 (API 35). On Android 14 AOSP, remove those two static imports and simply
-+     * {@code return true;}.
++     * <p>Android 14 AOSP backport note: remove API 35 static imports and {@code return true;}.
 +     */
 +    private static boolean shouldUseLegacyInsetsForConfig(@NonNull ApplicationInfo appInfo) {
 +        return !appInfo.isChangeEnabled(INSETS_DECOUPLED_CONFIGURATION_ENFORCED)
@@ -2925,14 +3630,16 @@ index 000000000..1c877ea64
 +    }
 +}
 diff --git a/services/core/java/com/android/server/wm/WindowProcessController.java b/services/core/java/com/android/server/wm/WindowProcessController.java
-index 845d861d6..03f1a68fb 100644
+index 845d861d6..888e12d81 100644
 --- a/services/core/java/com/android/server/wm/WindowProcessController.java
 +++ b/services/core/java/com/android/server/wm/WindowProcessController.java
-@@ -1942,6 +1942,10 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
+@@ -1942,6 +1942,12 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                  false /* hasFixedRotationTransform */,
                  false /* hasCompatDisplayInsets */,
                  null /* task */);
-+        if (mIsActivityConfigOverrideAllowed && mAtm.mSquareScreenCompatPolicy != null) {
++        if (mConfigActivityRecord == null
++                && mIsActivityConfigOverrideAllowed
++                && mAtm.mSquareScreenCompatPolicy != null) {
 +            mAtm.mSquareScreenCompatPolicy.applyToProcessIfNeeded(
 +                    this, newParentConfig, resolvedConfig);
 +        }

@@ -8,12 +8,12 @@
     <string name="screen_compat_settings_summary">单应用比例缩放、折叠大屏 sw600 布局与小程序兼容</string>
     <string name="screen_compat_wechat_category_title">微信小程序专属</string>
     <string name="screen_compat_wechat_mp_title">微信小程序比例</string>
-    <string name="screen_compat_wechat_mp_summary_format">%1$s · 不影响微信聊天与朋友圈满屏显示</string>
+    <string name="screen_compat_wechat_mp_summary_format">%1$s · 与微信聊天主界面相互独立</string>
     <string name="screen_compat_apps_category_title">单应用兼容设置</string>
     <string name="screen_compat_search_hint">搜索应用名称或包名</string>
 
     <string name="screen_compat_mode_default_title">系统默认（%1$s 满屏 · sw%2$ddp）</string>
-    <string name="screen_compat_mode_default_desc">原生 %1$d×%2$d @ %3$ddpi 满屏单栏显示，适合绝大多数常规应用</string>
+    <string name="screen_compat_mode_default_desc">原生 %1$d×%2$d @ %3$ddpi 满屏单栏显示（不继承宿主或其他规则）</string>
     <string name="screen_compat_mode_fold_600_title">折叠大屏（%1$s 满屏 · sw%2$ddp）</string>
     <string name="screen_compat_mode_fold_600_desc">满屏无黑边（%1$ddpi），激活左侧导航栏与短视频全高居中播放（如 Instagram）</string>
     <string name="screen_compat_mode_tall_2_3_title">宽幅竖屏（2:3 窄边 · %1$d×%2$ddp）</string>
@@ -26,8 +26,14 @@
     <string name="screen_compat_short_tall_2_3">宽幅 2:3</string>
     <string name="screen_compat_short_tall_16_9">长屏 9:16</string>
 
+    <string name="screen_compat_restart_warning_app">点击「重启并应用」将立即重启「%1$s」界面，进行中的收银交易、通话或未保存内容可能会中断。</string>
+    <string name="screen_compat_restart_warning_mp">点击「重启并应用」将立即重启已打开的小程序（不影响微信聊天与语音通话主进程）。</string>
+    <string name="screen_compat_apply_restart">重启并应用</string>
+
     <string name="screen_compat_tile_label">方屏兼容</string>
     <string name="screen_compat_tile_unavailable">请先打开目标应用</string>
+    <string name="screen_compat_tile_locked">解锁后可切换</string>
+    <string name="screen_compat_tile_unsupported_display">当前屏幕无需方屏兼容</string>
     <string name="screen_compat_wechat_mp_dialog_title">微信小程序</string>
     <string name="screen_compat_footer_summary">所有设置仅对单个应用生效，不改变系统全局最小宽度（短信与系统界面保持舒适单栏）。在 2:3 或 9:16 模式下，双击左右黑边可将窗口靠左、居中或靠右贴边以便单手操作。</string>
 </resources>

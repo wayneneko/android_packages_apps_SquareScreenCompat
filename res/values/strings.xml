@@ -8,12 +8,12 @@
     <string name="screen_compat_settings_summary" translatable="true">Per-app aspect ratio, foldable sw600 layout, and Mini Program scaling</string>
     <string name="screen_compat_wechat_category_title" translatable="true">WeChat Mini Programs</string>
     <string name="screen_compat_wechat_mp_title" translatable="true">Mini Program aspect ratio</string>
-    <string name="screen_compat_wechat_mp_summary_format" translatable="true">%1$s · Main WeChat chat stays fullscreen</string>
+    <string name="screen_compat_wechat_mp_summary_format" translatable="true">%1$s · Independent from main WeChat chat</string>
     <string name="screen_compat_apps_category_title" translatable="true">Per-app overrides</string>
     <string name="screen_compat_search_hint" translatable="true">Search apps</string>
 
     <string name="screen_compat_mode_default_title" translatable="true">System default (%1$s · sw%2$ddp)</string>
-    <string name="screen_compat_mode_default_desc" translatable="true">Native %1$d×%2$d fullscreen at %3$d dpi for standard single-pane phone layouts</string>
+    <string name="screen_compat_mode_default_desc" translatable="true">Native %1$d×%2$d fullscreen at %3$d dpi (independent of other app overrides)</string>
     <string name="screen_compat_mode_fold_600_title" translatable="true">Foldable square (%1$s · sw%2$ddp)</string>
     <string name="screen_compat_mode_fold_600_desc" translatable="true">Fullscreen without black bars (%1$d dpi); unlocks left navigation rail and uncropped Reels (e.g. Instagram)</string>
     <string name="screen_compat_mode_tall_2_3_title" translatable="true">Wide portrait (2:3 · %1$d×%2$ddp)</string>
@@ -26,8 +26,14 @@
     <string name="screen_compat_short_tall_2_3" translatable="true">Wide 2:3</string>
     <string name="screen_compat_short_tall_16_9" translatable="true">Tall 9:16</string>
 
+    <string name="screen_compat_restart_warning_app" translatable="true">Applying a new mode restarts "%1$s" immediately and may interrupt active transactions, calls, or unsaved work.</string>
+    <string name="screen_compat_restart_warning_mp" translatable="true">Applying a new mode restarts active Mini Programs immediately (main WeChat chat and calls are unaffected).</string>
+    <string name="screen_compat_apply_restart" translatable="true">Restart &amp; apply</string>
+
     <string name="screen_compat_tile_label" translatable="true">Screen compat</string>
     <string name="screen_compat_tile_unavailable" translatable="true">Open an app first</string>
+    <string name="screen_compat_tile_locked" translatable="true">Unlock to switch</string>
+    <string name="screen_compat_tile_unsupported_display" translatable="true">Not required on this display</string>
     <string name="screen_compat_wechat_mp_dialog_title" translatable="true">WeChat Mini Programs</string>
     <string name="screen_compat_footer_summary" translatable="true">Overrides apply per app without changing global display density, keeping SMS and system UI in clean single-pane layouts. Double-tap the left or right black bar in 2:3 or 9:16 mode to align the window for one-handed reach.</string>
 </resources>

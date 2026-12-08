@@ -6,6 +6,7 @@
 package com.android.squarescreencompat;
 
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
+import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS;
 
 import android.app.ActivityManager;
 import android.content.ComponentName;
@@ -13,9 +14,11 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.ArraySet;
@@ -24,11 +27,12 @@ import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -43,8 +47,8 @@ import java.util.Set;
 
 /**
  * Device-agnostic Settings.Secure persistence, dynamic launcher/IME exemption discovery,
- * foreground task inspection (Android 14–17 AOSP compatible), and mode picker adapter for
- * Square Screen Compatibility.
+ * foreground task inspection (Android 14–17 AOSP compatible), tapjacking protection, and explicit
+ * confirmation mode-picker view builder for Square Screen Compatibility.
  */
 public final class ScreenCompatConfig {
 
@@ -75,6 +79,21 @@ public final class ScreenCompatConfig {
     }
 
     private ScreenCompatConfig() {}
+
+    /**
+     * Protects exported Settings activities and confirmation dialogs against overlay tapjacking
+     * without requiring {@code android.uid.system}.
+     */
+    public static void applyTapjackingProtection(@Nullable Window window) {
+        if (window == null) {
+            return;
+        }
+        window.addSystemFlags(SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
+        final View decor = window.getDecorView();
+        if (decor != null) {
+            decor.setFilterTouchesWhenObscured(true);
+        }
+    }
 
     @NonNull
     public static Set<String> resolveExemptPackages(@NonNull Context context,
@@ -150,11 +169,9 @@ public final class ScreenCompatConfig {
     public static String getWechatMiniProgramMode(@NonNull Context context,
             @NonNull ScreenCompatDisplayProfile profile) {
         final ContentResolver resolver = context.getContentResolver();
-        final int userId = UserHandle.myUserId();
-        String raw = Settings.Secure.getStringForUser(resolver, SECURE_KEY_MINI_PROGRAM, userId);
+        String raw = Settings.Secure.getString(resolver, SECURE_KEY_MINI_PROGRAM);
         if (raw == null) {
-            raw = Settings.Secure.getStringForUser(
-                    resolver, LEGACY_SECURE_KEY_MINI_PROGRAM, userId);
+            raw = Settings.Secure.getString(resolver, LEGACY_SECURE_KEY_MINI_PROGRAM);
         }
         if (TextUtils.isEmpty(raw)) {
             return profile.defaultMiniProgramMode;
@@ -165,20 +182,17 @@ public final class ScreenCompatConfig {
     public static void setWechatMiniProgramMode(@NonNull Context context,
             @NonNull ScreenCompatDisplayProfile profile, @NonNull String mode) {
         final String normalized = normalizeMode(mode, profile.defaultMiniProgramMode);
-        Settings.Secure.putStringForUser(
-                context.getContentResolver(), SECURE_KEY_MINI_PROGRAM, normalized,
-                UserHandle.myUserId());
+        Settings.Secure.putString(
+                context.getContentResolver(), SECURE_KEY_MINI_PROGRAM, normalized);
     }
 
     @Nullable
     private static String readRawPackagesSpec(@NonNull ContentResolver resolver) {
-        final int userId = UserHandle.myUserId();
-        final String primary = Settings.Secure.getStringForUser(
-                resolver, SECURE_KEY_PACKAGES, userId);
+        final String primary = Settings.Secure.getString(resolver, SECURE_KEY_PACKAGES);
         if (primary != null) {
             return primary;
         }
-        return Settings.Secure.getStringForUser(resolver, LEGACY_SECURE_KEY_PACKAGES, userId);
+        return Settings.Secure.getString(resolver, LEGACY_SECURE_KEY_PACKAGES);
     }
 
     @NonNull
@@ -249,8 +263,7 @@ public final class ScreenCompatConfig {
             }
             sb.append(compEntry);
         }
-        Settings.Secure.putStringForUser(
-                resolver, SECURE_KEY_PACKAGES, sb.toString(), UserHandle.myUserId());
+        Settings.Secure.putString(resolver, SECURE_KEY_PACKAGES, sb.toString());
     }
 
     @NonNull
@@ -360,9 +373,7 @@ public final class ScreenCompatConfig {
 
     /**
      * Resolves the topmost visible standard-type task on {@link Display#DEFAULT_DISPLAY} using the
-     * stable SDK {@link ActivityManager#getRunningTasks(int)} API (with {@code REAL_GET_TASKS}),
-     * avoiding internal {@code IActivityTaskManager} AIDL signature differences across Android 14
-     * through Android 17.
+     * stable SDK {@link ActivityManager#getRunningTasks(int)} API (with {@code REAL_GET_TASKS}).
      */
     @Nullable
     @SuppressWarnings("deprecation")
@@ -394,55 +405,150 @@ public final class ScreenCompatConfig {
             if (exemptPackages.contains(pkg)) {
                 continue;
             }
+            final String topClass = expandClassName(pkg, top.getClassName());
+            final String baseClass = (task.baseActivity != null
+                    && pkg.equals(task.baseActivity.getPackageName()))
+                    ? expandClassName(pkg, task.baseActivity.getClassName())
+                    : "";
             final boolean isWechatMp = WECHAT_PACKAGE.equals(pkg)
-                    && (top.getClassName().startsWith(WECHAT_APPBRAND_CLASS_PREFIX)
-                            || (task.baseActivity != null
-                                    && task.baseActivity.getClassName()
-                                            .startsWith(WECHAT_APPBRAND_CLASS_PREFIX)));
+                    && (topClass.startsWith(WECHAT_APPBRAND_CLASS_PREFIX)
+                            || baseClass.startsWith(WECHAT_APPBRAND_CLASS_PREFIX));
             if (isWechatMp) {
                 return new ForegroundTarget(
                         WECHAT_PACKAGE,
                         context.getString(R.string.screen_compat_wechat_mp_dialog_title),
                         true);
             }
-            String label = pkg;
-            try {
-                final ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
-                final CharSequence cs = pm.getApplicationLabel(ai);
-                if (!TextUtils.isEmpty(cs)) {
-                    label = cs.toString();
-                }
-            } catch (PackageManager.NameNotFoundException ignored) {
-            }
+            final String label = resolvePackageLabelAcrossProfiles(context, pm, pkg);
             return new ForegroundTarget(pkg, label, false);
         }
         return null;
     }
 
     @NonNull
-    public static ArrayAdapter<String> createModeListAdapter(@NonNull Context themedContext,
-            @NonNull ScreenCompatDisplayProfile profile, @NonNull String[] modes,
-            @NonNull String currentMode) {
-        return new ArrayAdapter<String>(themedContext, 0, modes) {
-            @NonNull
-            @Override
-            public View getView(int position, @Nullable View convertView,
-                    @NonNull ViewGroup parent) {
-                final RowHolder holder;
-                if (convertView == null) {
-                    holder = createModeRow(themedContext);
-                    convertView = holder.root;
-                    convertView.setTag(holder);
-                } else {
-                    holder = (RowHolder) convertView.getTag();
-                }
-                final String mode = modes[position];
-                holder.titleView.setText(getModeTitle(themedContext, profile, mode));
-                holder.summaryView.setText(getModeDescription(themedContext, profile, mode));
-                holder.radioButton.setChecked(mode.equals(currentMode));
-                return convertView;
+    public static String expandClassName(@NonNull String pkg, @Nullable String cls) {
+        if (TextUtils.isEmpty(cls)) {
+            return "";
+        }
+        return cls.startsWith(".") ? (pkg + cls) : cls;
+    }
+
+    @NonNull
+    public static String resolvePackageLabelAcrossProfiles(@NonNull Context context,
+            @NonNull PackageManager pm, @NonNull String pkg) {
+        try {
+            final ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+            final CharSequence cs = pm.getApplicationLabel(ai);
+            if (!TextUtils.isEmpty(cs)) {
+                return cs.toString();
             }
-        };
+        } catch (PackageManager.NameNotFoundException ignored) {
+        }
+        final UserManager um = context.getSystemService(UserManager.class);
+        final LauncherApps launcherApps = context.getSystemService(LauncherApps.class);
+        if (um != null && launcherApps != null) {
+            for (UserHandle profile : um.getUserProfiles()) {
+                try {
+                    final ApplicationInfo ai = launcherApps.getApplicationInfo(pkg, 0, profile);
+                    if (ai != null) {
+                        final CharSequence cs = pm.getApplicationLabel(ai);
+                        if (!TextUtils.isEmpty(cs)) {
+                            return cs.toString();
+                        }
+                    }
+                } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
+                }
+            }
+        }
+        return pkg;
+    }
+
+    public interface OnPendingModeChangedListener {
+        void onSelectionChanged(@NonNull String pendingMode, boolean changedFromCurrent);
+    }
+
+    public static final class ModePickerContent {
+        public final View rootView;
+        private String mSelectedMode;
+
+        ModePickerContent(@NonNull View rootView, @NonNull String initialMode) {
+            this.rootView = rootView;
+            this.mSelectedMode = initialMode;
+        }
+
+        @NonNull
+        public String getSelectedMode() {
+            return mSelectedMode;
+        }
+
+        void setSelectedMode(@NonNull String mode) {
+            mSelectedMode = mode;
+        }
+    }
+
+    /**
+     * Builds a single-dialog mode selector with radio rows and an inline restart warning note so
+     * selecting a mode never restarts or kills an app until the user explicitly taps the dialog's
+     * positive "Restart & apply" confirmation button.
+     */
+    @NonNull
+    public static ModePickerContent createConfirmableModePickerView(
+            @NonNull Context themedContext,
+            @NonNull ScreenCompatDisplayProfile profile,
+            @NonNull String[] modes,
+            @NonNull String currentMode,
+            @NonNull CharSequence warningMessage,
+            @Nullable OnPendingModeChangedListener listener) {
+        final float density = themedContext.getResources().getDisplayMetrics().density;
+        final int padH = Math.round(24f * density);
+        final int topPad = Math.round(8f * density);
+        final int warningTopPad = Math.round(10f * density);
+        final int warningBottomPad = Math.round(4f * density);
+
+        final ScrollView scrollView = new ScrollView(themedContext);
+        final LinearLayout container = new LinearLayout(themedContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPaddingRelative(0, topPad, 0, warningBottomPad);
+        scrollView.addView(container, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final ModePickerContent content = new ModePickerContent(scrollView, currentMode);
+        final List<RowHolder> rows = new ArrayList<>(modes.length);
+
+        for (final String mode : modes) {
+            final RowHolder holder = createModeRow(themedContext);
+            holder.titleView.setText(getModeTitle(themedContext, profile, mode));
+            holder.summaryView.setText(getModeDescription(themedContext, profile, mode));
+            holder.radioButton.setChecked(mode.equals(currentMode));
+            holder.root.setFilterTouchesWhenObscured(true);
+            holder.root.setOnClickListener(v -> {
+                content.setSelectedMode(mode);
+                for (int i = 0; i < rows.size(); i++) {
+                    rows.get(i).radioButton.setChecked(modes[i].equals(mode));
+                }
+                if (listener != null) {
+                    listener.onSelectionChanged(mode, !mode.equals(currentMode));
+                }
+            });
+            rows.add(holder);
+            container.addView(holder.root, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        final TextView warningView = new TextView(themedContext);
+        warningView.setText(warningMessage);
+        warningView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        warningView.setPaddingRelative(padH, warningTopPad, padH, warningBottomPad);
+        final TypedValue secondaryColor = new TypedValue();
+        if (themedContext.getTheme().resolveAttribute(
+                android.R.attr.textColorSecondary, secondaryColor, true)) {
+            warningView.setTextColor(secondaryColor.resourceId != 0
+                    ? themedContext.getColor(secondaryColor.resourceId) : secondaryColor.data);
+        }
+        container.addView(warningView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        return content;
     }
 
     private static final class RowHolder {
