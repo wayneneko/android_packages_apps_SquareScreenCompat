@@ -1,0 +1,15 @@
+# Copyright (C) 2026 The Android Open Source Project
+# SPDX-License-Identifier: Apache-2.0
+
+-keepattributes SourceFile,LineNumberTable
+
+# Keep SquareScreenCompat entry points and Fragments
+-keep class com.android.squarescreencompat.** { *; }
+
+# Keep XML-inflated AndroidX / SettingsLib Preference subclasses (e.g. FooterPreference)
+-keep public class * extends androidx.preference.Preference {
+    public <init>(android.content.Context);
+    public <init>(android.content.Context, android.util.AttributeSet);
+    public <init>(android.content.Context, android.util.AttributeSet, int);
+    public <init>(android.content.Context, android.util.AttributeSet, int, int);
+}
