@@ -5,8 +5,8 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.android.squarescreencompat"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="240001"
+    android:versionName="24.0.1">
 
     <uses-permission android:name="android.permission.HIDE_NON_SYSTEM_OVERLAY_WINDOWS" />
     <uses-permission android:name="android.permission.REAL_GET_TASKS" />
